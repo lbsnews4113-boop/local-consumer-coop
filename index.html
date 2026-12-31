@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#234229">
+<title>로컬소비자협동조합</title>
+<link rel="icon" href="assets/app-icon-192.png">
+<link rel="apple-touch-icon" href="assets/app-icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<main id="app">
+
+<!-- ============================================================
+     탭 1 · 홈 / 조합 소개 (에디토리얼 매거진)
+     ============================================================ -->
+<section class="tab is-active" id="tab-home" data-tab="home" aria-label="홈 · 조합 소개">
+
+  <!-- 표지 -->
+  <div class="wrap cover">
+    <p class="masthead">The Local Issue · 창립 준비호</p>
+    <img class="cover-logo" src="assets/emblem.png" width="360" height="405" alt="로컬소비자협동조합 로고 — 바구니와 잎, 하트">
+    <h1 class="cover-title">로컬소비자협동조합</h1>
+    <p class="cover-en">LOCAL CONSUMER COOPERATIVE</p>
+    <div class="cover-rule"><p class="cover-slogan">생산 · 유통 · 소비의 선순환</p></div>
+    <p class="cover-quote">“동네의 생산과 소비가 다시 동네로 돌아오는 길 — 그 첫 바구니를 함께 담습니다.”</p>
+    <p class="cover-addr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 1 0-13 0c0 5.4 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span>서울특별시 동작구 상도로 68길 23, 송월하이츠 102호</span></p>
+    <div class="cta-stack">
+      <button type="button" class="btn btn-primary btn-lg btn-block" data-go="join">조합원 가입하기 <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <div class="cta-row">
+        <button type="button" class="btn btn-ghost" data-go="cms">CMS 자동이체</button>
+        <button type="button" class="btn btn-ghost" data-go="terms">정관·약관 보기</button>
+      </div>
+      <button type="button" class="saved-link" id="homeSaved">내 신청 내역 <b id="savedCount">0</b></button>
+    </div>
+  </div>
+
+  <!-- 핵심 숫자 -->
+  <div class="wrap">
+    <div class="numbers" role="list" aria-label="핵심 숫자">
+      <div class="num" role="listitem"><b>월 10,000원~</b><span>평생 가입비 + 월&nbsp;회비</span><small>가입비 1회(제17조의2)<span class="dot-w"> · </span><br class="br-n">월 회비 1만 원 이상</small></div>
+      <div class="num" role="listitem"><b>100,000원</b><span>출자금 1좌</span><small>1좌 이상 · <span class="nw">정관 제18·19조</span></small></div>
+      <div class="num" role="listitem"><b>14개 사업</b><span>정관 제4조</span><small>1~14호 <span class="nw">(14호는 부대사업)</span></small></div>
+    </div>
+    <p class="numbers-more"><button type="button" class="linklike" data-scroll="dues">월 회비 상품 · 혜택 구성 보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></p>
+  </div>
+
+  <!-- 파트너 레터 -->
+  <section class="sec" aria-labelledby="letterTitle">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="sec-kicker">Partner Letter</p>
+        <h2 class="sec-title" id="letterTitle">창립을 앞두고 드리는 편지</h2>
+      </div>
+      <div class="letter">
+        <p class="letter-label">파트너 레터</p>
+        <h3 class="letter-title">첫 바구니를 함께 담아 주세요</h3>
+        <p class="drop">로컬소비자협동조합은 동네의 생산과 소비가 다시 동네로 돌아오는 길을 만들기 위해 모였습니다. 2026년 12월, 창립을 앞두고 정관과 규약·규정 열 편을 확정했습니다.</p>
+        <p>우리가 바구니에 담으려는 것은 상품만이 아닙니다. 생산자의 땀, 이웃의 식탁, 그리고 어려운 이웃의 한 끼까지 — “생산 · 유통 · 소비의 선순환”이라는 한 줄의 문장을 생활 속에서 확인하려 합니다.</p>
+        <p>거창한 선언보다 한 사람의 선택이 먼저입니다. 평생 가입비 1만 원과 1좌 10만 원의 출자금은 그 선택의 첫걸음이고, 매달 이어가는 월 회비는 그 걸음을 팬덤의 힘으로 오래 이어 갑니다. 함께해 주셔서, 이 바구니가 마을의 내일이 되게 해 주세요.</p>
+        <p class="letter-sign">로컬소비자협동조합을 준비하는 사람들 드림</p>
+      </div>
+      <p class="hint center" style="margin-top:10px">※ 이사장 인사말과 이사장 소개는 창립총회와 공식 홈페이지 오픈에 맞추어 이사장실에 게시합니다.</p>
+    </div>
+  </section>
+
+  <!-- 6대 핵심 가치 -->
+  <section class="sec" aria-labelledby="valsTitle">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="sec-kicker">Six Values</p>
+        <h2 class="sec-title" id="valsTitle">여섯 갈래 핵심 가치</h2>
+        <p class="sec-sub">정관 제4조의 사업을 여섯 갈래 가치로 묶었습니다. 카드를 누르면 해당 조문을 볼 수 있어요.</p>
+      </div>
+      <div class="vals">
+        <button type="button" class="val" data-arts="정관:제4조">
+          <span class="val-n">01</span>
+          <span class="val-t">공동구매 · 유통 선순환</span>
+          <span class="val-d">국내 식품과 생활상품의 공동구매·공동판매, 소스·식품 개발·유통으로 생산자와 소비자를 잇습니다.</span>
+          <span class="val-r"><span>정관 제4조 1·2호</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
+        </button>
+        <button type="button" class="val" data-arts="정관:제4조|규약:제8편">
+          <span class="val-n">02</span>
+          <span class="val-t">건강복지 지원</span>
+          <span class="val-d">치아건강 · 안과·눈 건강 · 검진·상급병원 연계 · 재가복지·돌봄 교육 — 4개 분야의 안내와 연계.</span>
+          <span class="val-r"><span>정관 제4조 6호 · 규약 제8편</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
+        </button>
+        <button type="button" class="val" data-arts="정관:제4조|규약:제9편">
+          <span class="val-n">03</span>
+          <span class="val-t">나눔한끼 · 스타도네이션</span>
+          <span class="val-d">한끼나눔과 지역 먹거리 공동체, 연예인 기부단체·공익 파트너와 함께하는 기부 캠페인.</span>
+          <span class="val-r"><span>정관 제4조 5·10호 · 규약 제9편</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
+        </button>
+        <button type="button" class="val" data-arts="정관:제4조|규약:제6편">
+          <span class="val-n">04</span>
+          <span class="val-t">교육 · 지역경제</span>
+          <span class="val-d">소비자·생산자 교육, 지역경제 활성화와 지역상품 유통, 온라인 플랫폼·회원 공동사업.</span>
+          <span class="val-r"><span>정관 제4조 7·8·9호</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
+        </button>
+        <button type="button" class="val" data-arts="정관:제4조">
+          <span class="val-n">05</span>
+          <span class="val-t">해외 수출 · 판로</span>
+          <span class="val-d">국내 우수 식품의 해외 수출·무역, 조합원 생산품과 지역상품의 판로 개척.</span>
+          <span class="val-r"><span>정관 제4조 3·4호</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
+        </button>
+        <button type="button" class="val" data-arts="정관:제4조|규약:제10편">
+          <span class="val-n">06</span>
+          <span class="val-t">정기간행물 · 인터넷신문</span>
+          <span class="val-d">기부·문화·복지 매거진과 인터넷신문 — 관계 법령 등록 후 추후 오픈 예정.</span>
+          <span class="val-r"><span>정관 제4조 11호 · 규약 제10편</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 인터루드 -->
+  <section class="interlude" aria-label="쉼표 — 한 사람의 한 끼가 한 마을의 내일이 됩니다">
+    <div class="wrap">
+      <p class="inter-en">The Local Circle</p>
+      <h2 class="inter-title">한 사람의 한 끼가,<br>한 마을의 내일이 됩니다.</h2>
+      <p class="inter-sub">오늘의 작은 선택이 동네의 내일을 만듭니다. 생산·유통·소비의 선순환이라는 이름으로, 한 바구니씩 함께 담아 주세요.</p>
+      <button type="button" class="inter-cta" data-go="join">조합원 가입하기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </div>
+  </section>
+
+  <!-- 참여·지위 포지셔닝 비교 -->
+  <section class="sec" id="positioning" aria-labelledby="posTitle">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="sec-kicker">Position</p>
+        <h2 class="sec-title" id="posTitle">참여와 지위 — 세 가지 자리</h2>
+        <p class="sec-sub">더 큰 금액이 아니라, 역할의 차이입니다. 각 자리의 권리와 의무를 확인하고 골라 주세요.</p>
+      </div>
+      <div class="pos">
+        <article class="pos-card">
+          <span class="pos-badge">법적 조합원 · 출자금·의결권 있음</span>
+          <h3 class="pos-name">개인 조합원</h3>
+          <p class="pos-tag">출자로 조합의 주인이 되는 개인 구성원</p>
+          <ul class="pos-rows">
+            <li><span class="k">지위</span><span class="v">소비자 · 생산자 · 사업참여 · 지역·전문 조합원</span></li>
+            <li><span class="k">비용</span><span class="v">평생 가입비 10,000원(1회) + 월&nbsp;회비&nbsp;10,000원&nbsp;이상 + 출자금 1좌 100,000원부터</span></li>
+            <li><span class="k">의결권</span><span class="v">있음 — 출자좌수와 관계없이 1인 1표 (정관 제12조②)</span></li>
+            <li><span class="k">역할</span><span class="v">총회 의결·임원 선출, 사업 이용, 잉여금 배분 40%</span></li>
+            <li><span class="k">대의원</span><span class="v">3좌(300,000원) 이상이면 후보 자격 (정관 제32조⑥)</span></li>
+          </ul>
+          <button type="button" class="btn btn-primary btn-block" data-go="join" data-jointype="personal">개인 조합원으로 가입하기</button>
+        </article>
+        <article class="pos-card">
+          <span class="pos-badge">법적 조합원 · 사업 협력</span>
+          <h3 class="pos-name">법인 회원사</h3>
+          <p class="pos-tag">사업 협력과 판로를 함께 여는 법인 조합원</p>
+          <ul class="pos-rows">
+            <li><span class="k">지위</span><span class="v">법인 조합원 — 소비자·생산자·지역·전문 유형 (사업참여는 개인만)</span></li>
+            <li><span class="k">비용</span><span class="v">평생 가입비 10,000원(1회) + 월&nbsp;회비&nbsp;10,000원&nbsp;이상 + 출자금 1좌 100,000원부터 (법인 명의)</span></li>
+            <li><span class="k">의결권</span><span class="v">있음 — 조합원 유형에 따른 차등 없음 (정관 제10조②)</span></li>
+            <li><span class="k">역할</span><span class="v">공동구매·공동판매, 판로 개척, 해외 수출 등 사업 협력</span></li>
+            <li><span class="k">제출</span><span class="v">상호 · 사업자등록번호 · 대표자명 · 담당자</span></li>
+          </ul>
+          <button type="button" class="btn btn-forest btn-block" data-go="join" data-jointype="corporate">회원사로 가입하기</button>
+        </article>
+        <article class="pos-card alt">
+          <span class="pos-badge">조합원 아님 · 출자금·의결권 없음</span>
+          <h3 class="pos-name">후원사 · 동행파트너</h3>
+          <p class="pos-tag">기부와 캠페인으로 함께하는 협력 파트너</p>
+          <ul class="pos-rows">
+            <li><span class="k">지위</span><span class="v">조합원이 아닌 후원·협력 파트너</span></li>
+            <li><span class="k">비용</span><span class="v">개별 협의 — 정해진 금액 없음</span></li>
+            <li><span class="k">출자·의결</span><span class="v">출자금 없음 · 의결권 없음</span></li>
+            <li><span class="k">역할</span><span class="v">한끼나눔·스타도네이션·건강복지 등 공익사업 후원, 물품·식품 기부, 캠페인 협력</span></li>
+            <li><span class="k">예우·세제</span><span class="v">예우 항목과 기부금영수증은 별도 협의</span></li>
+          </ul>
+          <button type="button" class="btn btn-ghost btn-block" id="partnerInfo">협력 안내 보기</button>
+        </article>
+      </div>
+      <p class="pos-note">세 가지 지위는 금액의 크기가 아니라 역할의 차이입니다. 조합원은 출자와 의결로, 회원사는 사업 협력으로, 후원사·동행파트너는 기부와 캠페인으로 함께합니다.</p>
+      <p class="pos-foot">* 후원사·동행파트너의 참여 금액과 예우 항목은 아직 정해진 바가 없어 ‘개별 협의’로 표시합니다. 1단계 앱에서는 후원·협력 신청을 따로 받지 않으며, 사무국과 법인통장이 준비되면 상담 창구를 안내합니다.</p>
+      <p class="pos-foot">※ 조합원에게는 평생 가입비(1회)와 출자금에 더해, 매달 이어지는 월 회비(10,000원 이상)로 상품·혜택을 함께 받는 월 회비 팬덤을 지향합니다. 월 회비 제도와 세부 기준은 창립총회·이사회 심의를 거쳐 정관·규약에 최종 반영 예정입니다.</p>
+    </div>
+  </section>
+
+  <!-- 월 회비 팬덤 — 상품·혜택 구성 -->
+  <section class="sec" id="dues" aria-labelledby="duesTitle">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="sec-kicker">Monthly Membership</p>
+        <h2 class="sec-title" id="duesTitle">월 회비 상품 · 혜택 구성</h2>
+        <p class="sec-sub">한 번의 가입보다 매달 이어지는 <b>월 회비 팬덤</b>을 지향합니다. 회원이 매달 함께하는 만큼 팬덤의 힘이 커지고, 향후 기업 파트너의 참여 유인도 높아집니다.</p>
+      </div>
+      <div class="dues">
+        <article class="due">
+          <p class="due-amt">월 10,000원</p>
+          <h3 class="due-name">랜덤</h3>
+          <p class="due-desc">매달 정기 랜덤 구성으로 받아보는 기본 회비입니다.</p>
+          <ul class="due-list">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>정기 랜덤 구성</li>
+          </ul>
+        </article>
+        <article class="due is-key">
+          <span class="due-badge">추천 · 핵심</span>
+          <p class="due-amt">월 30,000원</p>
+          <h3 class="due-name">랜덤 + 정기 상품 + 이벤트 혜택</h3>
+          <p class="due-desc">랜덤 구성에 정기 상품과 이벤트 혜택까지 함께 받는 구성입니다.</p>
+          <ul class="due-list">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>랜덤 구성</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>정기 상품</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>이벤트 혜택</li>
+          </ul>
+        </article>
+        <article class="due is-etc">
+          <p class="due-amt">기타</p>
+          <h3 class="due-name">원하시는 금액 또는 별도 구성</h3>
+          <p class="due-desc">희망하시는 금액과 구성을 협의로 함께 정합니다.</p>
+          <ul class="due-list">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>금액·구성 별도 협의</li>
+          </ul>
+        </article>
+      </div>
+      <p class="dues-note">※ 월 회비 제도 및 상품·혜택 세부 기준은 창립총회·이사회 심의를 거쳐 정관·규약에 최종 반영 예정입니다.</p>
+    </div>
+  </section>
+
+  <!-- 투명한 법적 고지 -->
+  <section class="sec" aria-labelledby="legalTitle">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="sec-kicker">Transparent Notice</p>
+        <h2 class="sec-title" id="legalTitle">투명한 법적 고지</h2>
+        <p class="sec-sub">꼭 확인해 주세요 — 조합원과 후원·동행파트너의 지위, 가입비·출자금, 세제와 1단계 앱의 안내입니다.</p>
+      </div>
+      <div class="legal">
+        <div class="leg">
+          <div class="leg-t"><i>01</i>조합원과 후원·동행파트너는 다릅니다</div>
+          <p>조합원(개인 조합원·법인 회원사)은 「협동조합 기본법」에 따라 출자금을 납입하고, 출자좌수와 관계없이 1인 1표의 의결권·선거권을 가집니다(정관 제12조②). 후원사·동행파트너는 조합원이 아니며 출자금과 의결권이 없습니다.</p>
+        </div>
+        <div class="leg">
+          <div class="leg-t"><i>02</i>평생 가입비와 출자금</div>
+          <p>평생 가입비 10,000원은 출자금이 아니며, 탈퇴·제명되어도 돌려받을 수 없습니다(정관 제17조의2③). 출자금은 탈퇴한 회계연도의 다음 회계연도부터 납입출자금을 한도로 환급을 청구할 수 있습니다(정관 제16조). 가입 후에는 월 회비(10,000원 이상)로 상품·혜택을 함께 받는 월 회비 팬덤이 이어지며, 월 회비 제도와 상품·혜택 세부 기준은 창립총회·이사회 심의를 거쳐 정관·규약에 최종 반영할 예정입니다.</p>
+        </div>
+        <div class="leg">
+          <div class="leg-t"><i>03</i>대의원 후보 자격</div>
+          <p>대의원 후보 등록일 현재 3좌(300,000원) 이상을 납입하고 있어야 하며, 임기 중 이에 미달하면 자격을 잃습니다(정관 제32조⑥).</p>
+        </div>
+        <div class="leg">
+          <div class="leg-t"><i>04</i>기부·후원과 세제</div>
+          <p>한끼나눔·스타도네이션 등 기부사업은 「기부금품의 모집ㆍ사용 및 기부문화 활성화에 관한 법률」을 따르며, 1천만 원 이상의 기부금품을 모집하려면 등록을 마친 뒤 시행합니다(규약 제9편 제5조). 일반협동조합은 지정기부금 단체가 아니어서 기부금영수증을 원칙적으로 발급하지 못하며, 기부금영수증이 필요한 캠페인은 협력 비영리법인 등이 발급 주체가 됩니다.</p>
+        </div>
+        <div class="leg">
+          <div class="leg-t"><i>05</i>건강복지지원사업</div>
+          <p>조합은 의료기관이 아니며 의료행위·의료광고·환자 유인을 하지 않습니다. 협력기관과의 협약은 ‘협의·추진 중’이며, 협약 전에는 지원을 확정적으로 안내하지 않습니다(정관 제4조③, 규약 제8편 제6조).</p>
+        </div>
+        <div class="leg">
+          <div class="leg-t"><i>06</i>총회 확정 예정 사항</div>
+          <p>감사 증원 기준(이사 10명 초과 시 2명) 등 일부 기준은 총회 확정 예정입니다. 기부·문화·복지 매거진과 인터넷신문은 관계 법령에 따른 등록을 마친 뒤 추진합니다.</p>
+        </div>
+        <div class="leg">
+          <div class="leg-t"><i>07</i>1단계 앱의 안내</div>
+          <p>지금 화면은 1단계(준비) 앱입니다. 작성하신 신청서는 외부로 전송되지 않고 이 기기에만 저장되며, 법인통장·사무국·CMS 대행사(효성·나이스 등) 계약 후 정식 접수와 출금이체가 시작됩니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 조합의 뼈대 -->
+  <section class="sec" aria-labelledby="skelTitle">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="sec-kicker">By the Articles</p>
+        <h2 class="sec-title" id="skelTitle">조합의 뼈대 — 숫자로 보는 정관</h2>
+      </div>
+      <dl class="skel">
+        <div class="sk"><dt>의결기관</dt><dd>총회 — 조합원 200명을 넘으면 법정 대의원총회<small>정관 제28조 · 제31조</small></dd></div>
+        <div class="sk"><dt>임원</dt><dd>이사 7~15명(이사장 포함) · 감사 1~2명 · 임기 4년<small>감사 증원 기준(이사 10명 초과 시 2명)은 총회 확정 예정 · 정관 제34조</small></dd></div>
+        <div class="sk"><dt>전국 대표단</dt><dd>200명 이내 — 자문·확산 조직, 의결권 없음<small>정관 제33조</small></dd></div>
+        <div class="sk"><dt>잉여금 배분</dt><dd>조합원 배당 40% · 운영 투자·예치 30% · 운영자금 30%<small>정관 제26조</small></dd></div>
+        <div class="sk"><dt>대의원 후보</dt><dd>3좌(300,000원) 이상 납입<small>정관 제32조⑥</small></dd></div>
+        <div class="sk"><dt>의결권</dt><dd>출자좌수와 관계없이 1인 1표<small>정관 제12조②</small></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- 이사장실 · 소통방 -->
+  <section class="sec" aria-labelledby="roomsTitle">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="sec-kicker">Rooms</p>
+        <h2 class="sec-title" id="roomsTitle">이사장실 · 소통방</h2>
+      </div>
+      <div class="rooms">
+        <div class="room">
+          <h3 class="room-t">이사장실</h3>
+          <p class="room-p">인사말과 이사장 소개는 창립총회와 공식 홈페이지 오픈에 맞추어 게시합니다. 정관 제6조에 따른 공고는 조합 인터넷 홈페이지 공고란에 7일 이상 게시합니다.</p>
+          <span class="pill">홈페이지 오픈 시 게시</span>
+        </div>
+        <div class="room">
+          <h3 class="room-t">소통방 · 공지사항 <span class="pill sample">샘플</span></h3>
+          <div class="notice-item"><time>2026.12.31</time><b>로컬소비자협동조합 앱(1단계) 공개 — 가입 신청·CMS 동의 신청·정관 열람</b></div>
+          <div class="notice-item"><time>2026.12.27</time><b>정관·규약·규정집 확정 — 정관·약관 탭에서 전문 확인</b></div>
+          <div class="notice-item"><time>2026.12.31</time><b>법인통장 개설 준비 중 — 입금 계좌는 개설 후 계좌이체 안내에 표시</b></div>
+          <p class="hint" style="margin-top:8px">※ 실제 공지사항·게시판은 정식 서비스 오픈 시 운영됩니다. 위 내용은 화면 구성 예시(샘플)입니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 클로징 -->
+  <section class="closing">
+    <div class="wrap">
+      <h2>함께 담는 첫 바구니</h2>
+      <p>생산 · 유통 · 소비의 선순환이라는 이름으로, 동네의 내일을 함께 만들어 주세요.</p>
+      <div class="cta-row">
+        <button type="button" class="btn btn-primary btn-lg" data-go="join">조합원 가입하기</button>
+        <button type="button" class="btn btn-ghost btn-lg" data-go="cms">CMS 자동이체 신청</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="wrap">
+      <img class="footer-logo" src="assets/logo-horizontal.png" width="760" height="266" alt="로컬소비자협동조합 LOCAL CONSUMER COOPERATIVE — 생산 · 유통 · 소비의 선순환">
+      <p class="footer-org">로컬소비자협동조합 · LOCAL CONSUMER COOPERATIVE</p>
+      <p>주사무소 서울특별시 동작구 상도로 68길 23, 송월하이츠 102호</p>
+      <button type="button" class="btn btn-ghost btn-sm" id="footerSaved">내 신청 내역 보기 <span class="pill" id="savedCount2">0</span></button>
+      <p>이 화면은 1단계(준비) 앱입니다. 작성하신 신청서는 외부로 전송되지 않고 이 기기에만 저장되며, 실제 가입 확정은 출자금 납입과 이사회 승인 후입니다(정관 제11조).</p>
+      <p class="copy">© 2026 로컬소비자협동조합 LOCAL CONSUMER COOPERATIVE</p>
+    </div>
+  </footer>
+</section>
+
+<!-- ============================================================
+     탭 2 · 가입 신청
+     ============================================================ -->
+<section class="tab" id="tab-join" data-tab="join" aria-label="가입 신청">
+  <div class="wrap page-head">
+    <p class="eyebrow">Membership</p>
+    <h1 class="page-title">조합원 가입 신청</h1>
+    <p class="page-lede">정관 제11조에 따른 가입 신청서입니다. 신청 구분과 출자 좌수를 고르시면 평생 가입비와 출자금을 바로 계산해 드립니다. 가입 후에는 월 회비 10,000원 이상의 월 회비 팬덤이 함께합니다.</p>
+  </div>
+  <div class="wrap">
+    <div class="form-stack">
+      <div class="notice">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2"/></svg>
+        <span>1단계 앱에서는 신청서를 이 기기에만 임시 저장합니다. 실제 접수와 가입 승인은 법인통장과 사무국이 준비된 뒤 진행합니다.</span>
+      </div>
+      <div class="notice advice">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8 7.5 9.5 4.4-1.5 7.5-4.9 7.5-9.5V6L12 3z"/><path d="m8.8 12 2.3 2.3 4.3-4.6"/></svg>
+        <span>이 화면은 출자금을 내고 의결권을 갖는 <b>법적 조합원</b> 가입 절차입니다. 출자 없이 후원·협력만 원하시면 <button type="button" class="linklike" id="joinToPos">참여·지위 비교</button>를 먼저 확인해 주세요.</span>
+      </div>
+
+      <div class="seg" id="joinType" role="tablist" aria-label="가입 구분">
+        <button type="button" role="tab" data-type="personal" class="is-on" aria-selected="true">개인 조합원</button>
+        <button type="button" role="tab" data-type="corporate" aria-selected="false">법인 회원사</button>
+      </div>
+
+      <form id="joinForm" novalidate>
+        <div class="form-stack" style="margin-top:0">
+
+          <div class="card form-card">
+            <h2 class="card-t" id="joinInfoTitle">신청인 정보</h2>
+
+            <div class="field" data-only="personal">
+              <label for="j-name">성명<span class="req">필수</span></label>
+              <input class="input" id="j-name" name="name" autocomplete="name" placeholder="예: 홍길동">
+              <p class="err" id="err-j-name" role="alert"></p>
+            </div>
+
+            <div class="field" data-only="corporate" hidden>
+              <label for="j-corp">상호 (법인명)<span class="req">필수</span></label>
+              <input class="input" id="j-corp" autocomplete="organization" placeholder="예: 로컬식품 주식회사">
+              <p class="err" id="err-j-corp" role="alert"></p>
+            </div>
+            <div class="field" data-only="corporate" hidden>
+              <label for="j-bizno">사업자등록번호<span class="req">필수</span></label>
+              <input class="input" id="j-bizno" inputmode="numeric" placeholder="예: 123-45-67890" maxlength="12" autocomplete="off">
+              <p class="err" id="err-j-bizno" role="alert"></p>
+            </div>
+            <div class="field" data-only="corporate" hidden>
+              <label for="j-ceo">대표자명<span class="req">필수</span></label>
+              <input class="input" id="j-ceo" placeholder="예: 김대표">
+              <p class="err" id="err-j-ceo" role="alert"></p>
+            </div>
+            <div class="field" data-only="corporate" hidden>
+              <label for="j-manager">담당자 성명<span class="req">필수</span></label>
+              <input class="input" id="j-manager" placeholder="가입·납입 안내를 받으실 담당자">
+              <p class="err" id="err-j-manager" role="alert"></p>
+            </div>
+
+            <div class="field">
+              <label for="j-phone" id="lbl-j-phone">연락처<span class="req">필수</span></label>
+              <input class="input" id="j-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="예: 010-1234-5678" maxlength="13">
+              <p class="err" id="err-j-phone" role="alert"></p>
+            </div>
+            <div class="field">
+              <label for="j-email">이메일<span class="opt">선택</span></label>
+              <input class="input" id="j-email" type="email" inputmode="email" autocomplete="email" placeholder="예: name@example.com">
+              <p class="err" id="err-j-email" role="alert"></p>
+            </div>
+            <div class="field">
+              <label for="j-addr" id="lbl-j-addr">주소<span class="req">필수</span></label>
+              <input class="input" id="j-addr" autocomplete="street-address" placeholder="예: 시·군·구, 도로명, 상세 주소">
+              <p class="err" id="err-j-addr" role="alert"></p>
+            </div>
+            <div class="field">
+              <label for="j-ref">추천인<span class="opt">선택</span></label>
+              <input class="input" id="j-ref" placeholder="추천해 주신 조합원 성명 또는 회원사명">
+            </div>
+          </div>
+
+          <div class="card form-card">
+            <h2 class="card-t">출자 좌수</h2>
+            <p class="hint" style="margin:-6px 0 12px">1좌 = 100,000원 · 최소 1좌부터 (정관 제19조①)</p>
+            <div class="stepper" role="group" aria-label="출자 좌수 조절">
+              <button type="button" class="step-btn" id="shMinus" aria-label="한 좌 줄이기">−</button>
+              <input id="j-shares" inputmode="numeric" value="1" aria-label="출자 좌수 (1~100좌)">
+              <button type="button" class="step-btn" id="shPlus" aria-label="한 좌 늘리기">+</button>
+              <span class="unit">좌</span>
+            </div>
+            <div class="chips" id="shChips" style="margin-top:12px">
+              <button type="button" class="chip is-on" data-n="1">1좌</button>
+              <button type="button" class="chip" data-n="3">3좌</button>
+              <button type="button" class="chip" data-n="5">5좌</button>
+              <button type="button" class="chip" data-n="10">10좌</button>
+            </div>
+            <div class="badge-row" id="shBadge" aria-live="polite"></div>
+            <p class="hint">조합원 1인의 출자좌수는 총 출자좌수의 30%를 넘을 수 없습니다(정관 제19조②). 선택 범위 1~100좌.</p>
+          </div>
+
+          <div class="total-card" aria-live="polite">
+            <p class="total-label">총 납부액</p>
+            <p class="total-amount" id="totAmount">110,000원</p>
+            <div class="tot-row"><span>평생 가입비 (1회)</span><b>10,000원</b></div>
+            <div class="tot-row"><span id="totShares">1좌 × 100,000원</span><b id="totInvest">100,000원</b></div>
+            <p class="hint" style="margin-top:10px">가입비는 출자금이 아니며 돌려받을 수 없습니다(정관 제17조의2③). 출자금은 탈퇴한 회계연도의 다음 회계연도부터 환급을 청구할 수 있습니다(정관 제16조).</p>
+            <div class="dues-inline">
+              <p class="dues-inline-t">월 회비 팬덤 <span>가입 후 매월</span></p>
+              <ul>
+                <li><b>월 1만 원</b> 랜덤</li>
+                <li><b>월 3만 원</b> 랜덤 + 정기 상품 + 이벤트 혜택</li>
+                <li><b>기타</b> 원하시는 금액 또는 별도 구성(협의)</li>
+              </ul>
+              <p class="hint">※ 월 회비는 위 총 납부액(평생 가입비·출자금)에 포함되지 않는 매월 납부액입니다. 세부 기준은 창립총회·이사회 심의를 거쳐 정관·규약에 최종 반영 예정입니다.</p>
+            </div>
+          </div>
+
+          <div class="card form-card">
+            <h2 class="card-t">약관 동의</h2>
+            <div class="agrees">
+              <label class="agree-all"><input type="checkbox" id="agAll"><span>필수 약관에 모두 동의합니다</span></label>
+              <div class="agree">
+                <input type="checkbox" class="cbx" id="agTerms">
+                <label for="agTerms">정관 및 규약에 동의합니다<span class="req">필수</span><small>조합의 명칭·목적·사업·조직과 조합원의 권리·의무 (정관 제1·2·4·12·13조, 조합원 가입 및 유형 규약)</small></label>
+                <button type="button" class="readbtn" data-read="terms">전문 보기</button>
+              </div>
+              <div class="agree">
+                <input type="checkbox" class="cbx" id="agDuties">
+                <label for="agDuties">가입비·출자금 납입과 조합원의 의무를 확인하였습니다<span class="req">필수</span><small>평생 가입비 10,000원(1회, 환급 없음) · 출자금 1좌 100,000원 이상 · 납입 기한 (정관 제13·16·17조의2·19·20조)</small></label>
+                <button type="button" class="readbtn" data-read="duties">전문 보기</button>
+              </div>
+              <div class="agree">
+                <input type="checkbox" class="cbx" id="agPrivacy">
+                <label for="agPrivacy">개인정보 수집·이용에 동의합니다<span class="req">필수</span><small>가입 심사·조합원 명부 관리·사업 안내를 위한 성명·연락처·주소 등의 수집·이용</small></label>
+                <button type="button" class="readbtn" data-read="privacy">전문 보기</button>
+              </div>
+              <div class="agree">
+                <input type="checkbox" class="cbx" id="agMarketing">
+                <label for="agMarketing">사업·혜택 소식(광고성 정보) 수신에 동의합니다<span class="opt">선택</span><small>동의하지 않아도 가입에 불이익이 없으며, 언제든지 철회할 수 있습니다.</small></label>
+                <button type="button" class="readbtn" data-read="marketing">전문 보기</button>
+              </div>
+            </div>
+            <p class="err agree-err" id="err-ag" role="alert"></p>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block" id="joinSubmit">가입 신청서 제출하기</button>
+          <p class="hint center">제출하시면 신청서 요약과 디지털 신청 확인증을 보여드리고 이 기기에 저장합니다.</p>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     탭 3 · CMS 자동이체
+     ============================================================ -->
+<section class="tab" id="tab-cms" data-tab="cms" aria-label="CMS 자동이체 신청">
+  <div class="wrap page-head">
+    <p class="eyebrow">Auto Debit · CMS</p>
+    <h1 class="page-title">CMS 자동이체 신청</h1>
+    <p class="page-lede">매월 정기 납부를 위한 출금이체 동의 신청서를 미리 작성해 두는 화면입니다.</p>
+  </div>
+  <div class="wrap">
+    <div class="form-stack">
+      <div class="notice amber">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2"/></svg>
+        <span>※ 실제 정기 자동출금은 법인통장 및 CMS 대행사(효성·나이스 등) 계약 완료 후 연동됩니다. 현재는 출금이체 동의 신청서를 미리 작성·저장하는 1단계 화면입니다.</span>
+      </div>
+
+      <form id="cmsForm" novalidate>
+        <div class="form-stack" style="margin-top:0">
+
+          <div class="card form-card">
+            <h2 class="card-t">납부 정보</h2>
+            <div class="field">
+              <span class="lbl" id="lbl-c-kind">납부 구분</span>
+              <div class="chips" id="cKind" role="radiogroup" aria-labelledby="lbl-c-kind">
+                <button type="button" class="chip is-on" role="radio" aria-checked="true" data-v="출자금 분할납부">출자금 분할납부</button>
+                <button type="button" class="chip" role="radio" aria-checked="false" data-v="후원금">후원금</button>
+                <button type="button" class="chip" role="radio" aria-checked="false" data-v="회비">회비</button>
+              </div>
+              <p class="hint" id="cKindHint"></p>
+            </div>
+            <div class="field">
+              <label for="cAmount">월 납부액<span class="req">필수</span></label>
+              <input class="input" id="cAmount" inputmode="numeric" placeholder="금액을 입력해 주세요 (원)" value="30,000" autocomplete="off">
+              <div class="chips" id="cAmountChips" style="margin-top:10px">
+                <button type="button" class="chip" data-v="10000">1만 원</button>
+                <button type="button" class="chip is-on" data-v="30000">3만 원</button>
+                <button type="button" class="chip" data-v="50000">5만 원</button>
+                <button type="button" class="chip" data-v="100000">10만 원</button>
+              </div>
+              <p class="hint" id="cAmountNote"></p>
+              <p class="err" id="err-cAmount" role="alert"></p>
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <span class="lbl" id="lbl-c-day">희망 이체일</span>
+              <div class="chips" id="cDay" role="radiogroup" aria-labelledby="lbl-c-day">
+                <button type="button" class="chip" role="radio" aria-checked="false" data-v="5">매월 5일</button>
+                <button type="button" class="chip is-on" role="radio" aria-checked="true" data-v="10">매월 10일</button>
+                <button type="button" class="chip" role="radio" aria-checked="false" data-v="15">매월 15일</button>
+                <button type="button" class="chip" role="radio" aria-checked="false" data-v="25">매월 25일</button>
+              </div>
+              <p class="hint">출금일이 금융회사 영업일이 아니면 다음 영업일에 출금됩니다.</p>
+            </div>
+          </div>
+
+          <div class="card form-card">
+            <h2 class="card-t">출금 계좌</h2>
+            <div class="field">
+              <label for="cBank">은행<span class="req">필수</span></label>
+              <select class="input" id="cBank">
+                <option value="">은행을 선택해 주세요</option>
+                <option>카카오뱅크</option>
+                <option>토스뱅크</option>
+                <option>국민은행</option>
+                <option>신한은행</option>
+                <option>우리은행</option>
+                <option>하나은행</option>
+                <option>농협은행</option>
+                <option>기업은행</option>
+                <option>우체국</option>
+                <option>SC제일은행</option>
+              </select>
+              <p class="err" id="err-cBank" role="alert"></p>
+            </div>
+            <div class="field">
+              <label for="cAcct">계좌번호<span class="req">필수</span></label>
+              <input class="input" id="cAcct" inputmode="numeric" placeholder="숫자만 입력 (하이픈 없이)" maxlength="16" autocomplete="off">
+              <p class="err" id="err-cAcct" role="alert"></p>
+            </div>
+            <div class="field">
+              <label for="cHolder">예금주명<span class="req">필수</span></label>
+              <input class="input" id="cHolder" placeholder="통장 예금주와 같게 (법인이면 법인명)" autocomplete="off">
+              <p class="hint">예금주와 납부자 성명이 다르면 확인 연락을 드릴 수 있습니다.</p>
+              <p class="err" id="err-cHolder" role="alert"></p>
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <span class="lbl" id="lbl-c-idtype">예금주 확인 정보</span>
+              <div class="seg small" id="cIdType" role="tablist" aria-label="예금주 유형">
+                <button type="button" role="tab" data-v="person" class="is-on" aria-selected="true">개인 · 생년월일 6자리</button>
+                <button type="button" role="tab" data-v="biz" aria-selected="false">사업자 · 사업자번호</button>
+              </div>
+              <label for="cIdNum" id="lbl-c-idnum" style="margin-top:13px">생년월일 (6자리)<span class="req">필수</span></label>
+              <input class="input" id="cIdNum" inputmode="numeric" placeholder="예: 690101" maxlength="6" autocomplete="off">
+              <p class="hint" id="cIdHint">CMS 출금이체 표준 입력 항목입니다. 주민등록번호 전체(13자리)는 받지 않습니다.</p>
+              <p class="err" id="err-cIdNum" role="alert"></p>
+            </div>
+          </div>
+
+          <div class="card form-card">
+            <h2 class="card-t">출금이체 동의와 서명</h2>
+            <div class="agrees">
+              <div class="agree" style="border-top:0; padding-top:2px">
+                <input type="checkbox" class="cbx" id="cAgree">
+                <label for="cAgree">출금이체에 동의합니다<span class="req">필수</span><small id="cAgreeText">예금주 본인은 로컬소비자협동조합이 위 계좌에서 매월 지정일에 신청 금액을 출금(이체)하는 것에 동의합니다.</small></label>
+                <button type="button" class="readbtn" data-read="cms">약관 보기</button>
+              </div>
+            </div>
+            <p class="err agree-err" id="err-cAgree" role="alert"></p>
+
+            <div class="field" style="margin-top:14px; margin-bottom:0">
+              <span class="lbl">전자서명<span class="req">필수</span></span>
+              <div class="sig-box" id="sigBox">
+                <canvas id="sigPad" aria-label="전자서명 패드"></canvas>
+                <div class="sig-ph" id="sigPh">여기에 손가락으로 서명해 주세요</div>
+              </div>
+              <div class="sig-foot">
+                <span class="sig-state" id="sigState">서명 전</span>
+                <button type="button" class="btn btn-ghost btn-sm" id="sigClear">지우기</button>
+              </div>
+              <p class="err" id="err-cSig" role="alert"></p>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block">CMS 출금이체 동의 신청서 제출</button>
+          <p class="hint center">제출하시면 동의 신청 확인증을 보여드리고 이 기기에 저장합니다. 실제 출금은 아직 일어나지 않습니다.</p>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     탭 4 · 계좌이체 안내
+     ============================================================ -->
+<section class="tab" id="tab-transfer" data-tab="transfer" aria-label="계좌이체 안내">
+  <div class="wrap page-head">
+    <p class="eyebrow">Direct Transfer</p>
+    <h1 class="page-title">계좌이체 안내</h1>
+    <p class="page-lede">가입비·출자금·후원금을 직접 이체하시는 분을 위한 화면입니다. 금액을 고르시면 입금하실 금액을 계산해 드리고, 계좌 정보를 한 번에 복사할 수 있습니다.</p>
+  </div>
+  <div class="wrap">
+    <div class="form-stack">
+
+      <div class="card form-card">
+        <h2 class="card-t">납부 금액 계산기</h2>
+        <span class="lbl" style="display:block; font-size:13.5px; font-weight:700; color:var(--ink-2)">금액 빠른 선택</span>
+        <div class="presets" id="trPresets"></div>
+        <div class="calc-sep">직접 계산하기</div>
+
+        <div class="calc-row">
+          <label class="cr-l" for="trFee" style="flex-direction:row; align-items:center; gap:11px; margin:0; cursor:pointer">
+            <input type="checkbox" class="cbx" id="trFee" checked>
+            <span style="display:flex; flex-direction:column; gap:1px"><b>평생 가입비</b><small>처음 가입할 때 1회 (정관 제17조의2)</small></span>
+          </label>
+          <span class="cr-r">10,000원</span>
+        </div>
+
+        <div class="calc-row">
+          <span class="cr-l"><b>출자금</b><small>1좌 = 100,000원</small></span>
+          <div class="stepper" role="group" aria-label="출자 좌수 조절">
+            <button type="button" class="step-btn" id="trMinus" aria-label="한 좌 줄이기">−</button>
+            <input id="trShares" inputmode="numeric" value="1" aria-label="출자 좌수 (0~100좌)">
+            <button type="button" class="step-btn" id="trPlus" aria-label="한 좌 늘리기">+</button>
+          </div>
+        </div>
+
+        <div class="calc-row" style="align-items:flex-start">
+          <span class="cr-l" style="gap:7px">
+            <b>후원금 (선택)</b>
+            <small>한끼나눔·건강복지 등 사업 후원</small>
+            <span class="chips" id="trDonChips">
+              <button type="button" class="chip is-on" data-v="0">없음</button>
+              <button type="button" class="chip" data-v="10000">1만</button>
+              <button type="button" class="chip" data-v="30000">3만</button>
+              <button type="button" class="chip" data-v="50000">5만</button>
+            </span>
+            <span class="amount-row" style="margin-top:2px">
+              <label for="trDonInput" class="hint" style="margin:0; flex:none">직접 입력</label>
+              <input class="input" id="trDonInput" inputmode="numeric" placeholder="0" autocomplete="off">
+              <span class="won-mark">원</span>
+            </span>
+          </span>
+          <span class="cr-r" id="trDonAmt">0원</span>
+        </div>
+
+        <div class="tr-total-box" aria-live="polite">
+          <div class="tr-total-row"><span>입금하실 금액</span><b id="trTotal">110,000원</b></div>
+          <p class="tr-bd" id="trBreakdown">가입비 10,000원 + 출자금 1좌 100,000원</p>
+        </div>
+      </div>
+
+      <div class="card form-card">
+        <h2 class="card-t">입금 계좌</h2>
+        <div class="acct-card">
+          <p class="acct-bank" id="acctBank">은행 · 법인통장 개설 후 입력 예정</p>
+          <p class="acct-num pending" id="acctNum">[법인통장 개설 후 입력 예정]</p>
+          <p class="acct-holder"><span>예금주</span><b id="acctHolder">로컬소비자협동조합</b></p>
+          <div class="acct-pending-note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.8 19h18.4L12 3z"/><path d="M12 10v4.2M12 16.8v.2"/></svg>
+            <span>조합은 아직 설립등기·법인통장 개설 전입니다. 계좌번호가 확정되면 이 카드에 바로 표시됩니다. 그전까지는 임시 번호를 안내하지 않습니다.</span>
+          </div>
+          <div class="acct-actions">
+            <button type="button" class="btn btn-forest btn-sm" id="acctCopy">계좌정보 복사</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="acctCopyAmt">입금액만 복사</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card form-card">
+        <h2 class="card-t">입금자명 규칙</h2>
+        <p class="name-rule"><b>개인</b> · 성명 + 연락처 숫자 — 예: <code>홍길동01012345678</code></p>
+        <p class="name-rule"><b>회원사(법인)</b> · 상호 + 사업자등록번호 숫자 — 예: <code>로컬식품1234567890</code></p>
+        <div id="trMyName"></div>
+        <p class="hint">입금자명이 다르면 입금 확인과 조합원 확정이 늦어질 수 있습니다.</p>
+      </div>
+
+      <div class="card form-card">
+        <h2 class="card-t">송금 앱 안내</h2>
+        <div class="notice tight">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2"/></svg>
+          <span>※ 은행 앱 자동 연결(오픈뱅킹)은 아직 인가 전입니다. 계좌 정보를 복사한 뒤 사용하시는 송금 앱에서 직접 이체해 주세요.</span>
+        </div>
+        <div class="app-tiles">
+          <button type="button" class="app-tile" data-app="toss">
+            <span class="app-ic toss">토스</span>
+            <span class="at-l"><b>토스</b><small>송금 → 계좌이체에 붙여넣기</small></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+          <button type="button" class="app-tile" data-app="kakao">
+            <span class="app-ic kakao">카뱅</span>
+            <span class="at-l"><b>카카오뱅크</b><small>이체 → 계좌번호로 이체에 붙여넣기</small></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+          <button type="button" class="app-tile" data-app="bank">
+            <span class="app-ic bank">은행</span>
+            <span class="at-l"><b>주요 은행 앱</b><small>국민 · 신한 · 우리 · 하나 · 농협 …</small></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="card form-card">
+        <h2 class="card-t">이체 후 절차</h2>
+        <ol class="steps">
+          <li>가입 신청서를 제출하고, 위 계좌로 가입비·출자금을 이체합니다.</li>
+          <li>조합은 신청서를 받은 날부터 10일 이내에 가입 여부를 알려 드립니다(정관 제11조②).</li>
+          <li>출자금 납입이 확인되면 조합원 번호와 출자 확인서를 드립니다(규약 제1편 제3조④).</li>
+        </ol>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     탭 5 · 정관 · 약관
+     ============================================================ -->
+<section class="tab" id="tab-terms" data-tab="terms" aria-label="정관 · 약관">
+  <div class="wrap page-head">
+    <p class="eyebrow">Law · Terms</p>
+    <h1 class="page-title">정관 · 약관</h1>
+    <p class="page-lede">2026년 12월 27일 확정본 정관과 규약·규정집, 개인정보처리방침, CMS 동의 약관을 확인하실 수 있습니다.</p>
+  </div>
+  <div class="wrap">
+    <div class="notice advice" id="termsNotice">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8 7.5 9.5 4.4-1.5 7.5-4.9 7.5-9.5V6L12 3z"/><path d="m8.8 12 2.3 2.3 4.3-4.6"/></svg>
+      <span><b>지위 구분 안내</b> — 조합원(개인 조합원·법인 회원사)은 출자금을 납입하고 1인 1표의 의결권·선거권을 가집니다(정관 제12조②). 후원사·동행파트너는 조합원이 아니며 출자금·의결권이 없고, 참여 금액과 예우는 <b>개별 협의</b>입니다(규약 제9편).</span>
+    </div>
+
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+      <input class="search-input" id="termSearch" type="search" placeholder="조문·단어 검색 (예: 출자금, 대의원)" autocomplete="off" aria-label="정관·약관 검색">
+      <button type="button" class="search-clear" id="searchClear" aria-label="검색어 지우기" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+
+    <div class="ttabs" id="ttabs" role="tablist" aria-label="문서 선택">
+      <button type="button" class="ttab is-on" role="tab" data-doc="jeonggwan" aria-selected="true">정관</button>
+      <button type="button" class="ttab" role="tab" data-doc="gyuyak" aria-selected="false">규약·규정집</button>
+      <button type="button" class="ttab" role="tab" data-doc="privacy" aria-selected="false">개인정보처리방침</button>
+      <button type="button" class="ttab" role="tab" data-doc="cms" aria-selected="false">CMS 동의 약관</button>
+    </div>
+
+    <div id="searchResults" hidden></div>
+
+    <div class="doc" id="doc-jeonggwan" data-doc="jeonggwan">
+      <div class="doc-head">
+        <div><h2 class="doc-title">로컬소비자협동조합 정관</h2><p class="doc-sub">2026. 12. 27. 확정본 · 조문 49개</p></div>
+        <div class="seg small" id="zgMode" role="tablist" aria-label="정관 보기 방식" style="min-width:196px">
+          <button type="button" role="tab" data-v="core" class="is-on" aria-selected="true">핵심</button>
+          <button type="button" role="tab" data-v="full" aria-selected="false">전문</button>
+        </div>
+      </div>
+      <div id="zgCore">
+        <p class="doc-note">제목을 누르면 해당 조문의 정확한 원문을 확인하실 수 있어요.</p>
+        <div class="core-list" id="zgCoreList"></div>
+      </div>
+      <div id="zgFull" hidden></div>
+    </div>
+
+    <div class="doc" id="doc-gyuyak" data-doc="gyuyak" hidden></div>
+    <div class="doc" id="doc-privacy" data-doc="privacy" hidden></div>
+    <div class="doc" id="doc-cms" data-doc="cms" hidden></div>
+
+    <p class="hint" style="margin:18px 0 8px">※ 정관·규약·규정집은 2026. 12. 27. 확정본 그대로이며, 창립총회 전 확정할 항목은 [확인 필요]·[기재 필요]로 표시되어 있습니다. 개인정보처리방침과 CMS 동의 약관은 1단계 초안(2026. 12. 31.)입니다.</p>
+  </div>
+</section>
+
+</main>
+
+<!-- 하단 탭바 -->
+<nav class="tabbar" role="tablist" aria-label="주요 메뉴">
+  <button type="button" role="tab" data-go="home" aria-selected="true">
+    <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11.2 12 4l8.5 7.2"/><path d="M5.5 9.8V19a1 1 0 0 0 1 1H10v-5.2h4V20h3.5a1 1 0 0 0 1-1V9.8"/></svg></span>
+    <span>홈</span>
+  </button>
+  <button type="button" role="tab" data-go="join" aria-selected="false">
+    <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5"/><path d="M9 9h6M9 13h4"/><path d="m15.5 19.5 4.6-4.6a1.4 1.4 0 0 0-2-2l-4.6 4.6-.5 2.5 2.5-.5z"/></svg></span>
+    <span>가입 신청</span>
+  </button>
+  <button type="button" role="tab" data-go="cms" aria-selected="false">
+    <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5"/><path d="M4 20v-4.5h4.5"/></svg></span>
+    <span>CMS 자동이체</span>
+  </button>
+  <button type="button" role="tab" data-go="transfer" aria-selected="false">
+    <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5 12 4l8.5 5.5"/><path d="M5.5 10v7.5M9.7 10v7.5M14.3 10v7.5M18.5 10v7.5"/><path d="M3.5 20h17"/></svg></span>
+    <span>계좌이체</span>
+  </button>
+  <button type="button" role="tab" data-go="terms" aria-selected="false">
+    <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.3 5 8 4.5 4.5 4.8v13c3.5-.3 5.8.2 7.5 1.7 1.7-1.5 4-2 7.5-1.7v-13C16 4.5 13.7 5 12 6.5z"/><path d="M12 6.5v13"/></svg></span>
+    <span>정관·약관</span>
+  </button>
+</nav>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="modalRoot" class="modal-root" hidden></div>
+
+<script src="assets/terms-data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

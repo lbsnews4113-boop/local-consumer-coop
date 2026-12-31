@@ -1,0 +1,12 @@
+# 운영체제·편집기 부산물
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.idea/
+.vscode/
+
+# 로그·임시 파일
+*.log
+*.tmp
