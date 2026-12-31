@@ -38,6 +38,16 @@
   /* 법인통장이 개설되면 아래 bank / number 에 실제 값을 넣으면 앱 전체에 반영됩니다. */
   var ACCOUNT = { bank: '', number: '', holder: '로컬소비자협동조합' };
 
+  /* ---------- 구글 시트 자동 접수 (선택) ----------
+     아래 SHEET_ENDPOINT 가 비어 있으면 지금처럼 1단계(이 기기에만 저장) 모드로 동작합니다.
+     Google Apps Script 웹 앱을 '모든 사용자'로 배포한 뒤 나오는 /exec 주소를
+     따옴표 안에 그대로 넣으면, 제출할 때마다 구글 시트 '로컬소비자협동조합_신청명부'로
+     신청서를 자동 전송합니다. (배포 안내: local-consumer-coop-sheets/SETUP_GUIDE.md) */
+  var SHEET_ENDPOINT = '';
+  function sheetEnabled() {
+    return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec(\?[^\s]*)?$/.test(String(SHEET_ENDPOINT || '').trim());
+  }
+
   /* ---------- 토스트 ---------- */
   var toastTimer = null;
   function toast(msg) {
@@ -170,6 +180,120 @@
     if (a) a.textContent = String(n);
     if (b) b.textContent = String(n);
     renderMyName();
+  }
+
+  /* =====================================================================
+     구글 시트 자동 접수
+     ---------------------------------------------------------------------
+     · SHEET_ENDPOINT 가 비어 있으면 아무 일도 하지 않습니다 (1단계 그대로).
+     · 주소가 채워져 있으면 제출 시 rec.sheet.state 를 sending → sent/failed
+       로 기록하고, 확인증 화면의 상태 배지(#mSheetStatus)에 보여 줍니다.
+     · fetch 는 mode:'no-cors' + text/plain (CORS 사전 요청 없음)이라 응답을
+       읽을 수 없습니다. 그래서 fetch 가 성공하면 '전송 요청 완료', 실패하면
+       '전송 실패'로만 표시하고, 시트 반영 여부는 단정하지 않습니다.
+     ===================================================================== */
+  function sheetPayload(rec) {
+    if (rec.kind === 'join') {
+      return {
+        type: 'join', id: rec.id, ts: rec.ts, dateTime: dateTimeStr(rec.ts),
+        joinType: rec.type,
+        name: rec.name || '', bizno: rec.bizno || '', ceo: rec.ceo || '', manager: rec.manager || '',
+        phone: rec.phone || '', email: rec.email || '', addr: rec.addr || '', ref: rec.ref || '',
+        shares: rec.shares, fee: rec.fee, invest: rec.invest, total: rec.total,
+        agree: {
+          terms: !!(rec.agree && rec.agree.terms), duties: !!(rec.agree && rec.agree.duties),
+          privacy: !!(rec.agree && rec.agree.privacy), marketing: !!(rec.agree && rec.agree.marketing)
+        }
+      };
+    }
+    return {
+      type: 'cms', id: rec.id, ts: rec.ts, dateTime: dateTimeStr(rec.ts),
+      payKind: rec.payKind, amount: rec.amount, day: rec.day, bank: rec.bank,
+      acct: rec.acct, holder: rec.holder, idType: rec.idType, idNum: rec.idNum,
+      agree: !!rec.agree, signed: !!rec.sig
+    };
+  }
+  function sheetPersist(rec) { if (rec.kind === 'join') saveJoin(rec); else saveCms(rec); }
+
+  function postToSheet(payload) {
+    if (typeof fetch !== 'function') return Promise.resolve(false);
+    try {
+      return fetch(String(SHEET_ENDPOINT || '').trim(), {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      }).then(function () { return true; }, function () { return false; });
+    } catch (e) { return Promise.resolve(false); }
+  }
+
+  function sheetStatusHTML(rec) {
+    var st = rec && rec.sheet && rec.sheet.state;
+    if (st === 'sending') return '<span class="badge-muted">구글 시트로 보내는 중…</span>';
+    if (st === 'sent') return '<span class="stamp-badge">' + CHECK + '<span>구글 시트로 전송 요청 완료</span></span>' +
+      '<span class="badge-sub">‘로컬소비자협동조합_신청명부’ 시트(소유자 전용)에 접수됩니다. 반영 여부는 잠시 후 시트에서 확인해 주세요.</span>';
+    if (st === 'failed') return '<span class="tag amber">구글 시트 전송 실패</span>' +
+      '<span class="badge-sub">이 기기에는 저장되어 있어요. 잠시 뒤 다시 보내 주세요.</span>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-sheet-retry="1">다시 보내기</button>';
+    return '';
+  }
+  function paintSheetStatus(rec) {
+    var el = document.getElementById('mSheetStatus');
+    if (!el || el.getAttribute('data-rec') !== rec.id) return;
+    el.innerHTML = sheetStatusHTML(rec);
+  }
+  function sheetStatusBoxHTML(rec) {
+    if (!sheetEnabled()) return '';
+    return '<div class="badge-row" id="mSheetStatus" data-rec="' + esc(rec.id) + '" aria-live="polite">' + sheetStatusHTML(rec) + '</div>';
+  }
+  function sendToSheet(rec) {
+    if (!sheetEnabled()) return;
+    rec.sheet = { state: 'sending', at: Date.now() };
+    sheetPersist(rec);
+    paintSheetStatus(rec);
+    postToSheet(sheetPayload(rec)).then(function (ok) {
+      rec.sheet = { state: ok ? 'sent' : 'failed', at: Date.now() };
+      sheetPersist(rec);
+      paintSheetStatus(rec);
+    });
+  }
+  function wireSheetRetry(root, rec) {
+    var el = root.querySelector('#mSheetStatus');
+    if (!el || !sheetEnabled()) return;
+    el.addEventListener('click', function (e) {
+      if (!e.target.closest('[data-sheet-retry]')) return;
+      if (rec.sheet && rec.sheet.state === 'sending') return;
+      sendToSheet(rec);
+    });
+  }
+  function histSheetPill(r) {
+    var st = r && r.sheet && r.sheet.state;
+    if (!st) return '';
+    if (st === 'sent') return '<div style="margin-top:6px"><span class="pill">시트 전송 요청 완료</span></div>';
+    if (st === 'failed') return '<div style="margin-top:6px"><span class="pill sample">시트 전송 실패</span></div>';
+    if (st === 'sending') return '<div style="margin-top:6px"><span class="pill">시트 전송 중…</span></div>';
+    return '';
+  }
+  /* 위 페이지의 안내 문구를 시트 자동 접수 모드에 맞게 바꿉니다 (주소가 비어 있으면 그대로 둠). */
+  function applySheetModeTexts() {
+    if (!sheetEnabled()) return;
+    var map = {
+      stageNote07: '지금 화면은 구글 시트 자동 접수 모드입니다. 작성하신 신청서는 제출 즉시 구글 시트 ‘로컬소비자협동조합_신청명부’(소유자 전용)로 접수되며, 법인통장·사무국·CMS 대행사(효성·나이스 등) 계약 후 정식 가입 승인과 출금이체가 시작됩니다.',
+      footerStageNote: '가입 신청서·CMS 동의 신청서는 제출하시면 구글 시트 신청명부로 자동 접수됩니다. 실제 가입 확정은 출자금 납입과 이사회 승인 후입니다(정관 제11조).',
+      joinStageNotice: '제출하신 신청서는 구글 시트 신청명부로 자동 접수되고 이 기기에도 보관됩니다. 실제 가입 승인은 출자금 납입과 사무국 확인 뒤 진행합니다.',
+      joinSubmitHint: '제출하시면 신청서 요약과 디지털 신청 확인증을 보여드리고, 구글 시트 신청명부로 자동 접수합니다.',
+      cmsStageNotice: '※ 실제 정기 자동출금은 법인통장 및 CMS 대행사(효성·나이스 등) 계약 완료 후 연동됩니다. 지금 제출하시면 출금이체 동의 신청서가 구글 시트 신청명부로 자동 접수됩니다.',
+      cmsSubmitHint: '제출하시면 동의 신청 확인증을 보여드리고 구글 시트 신청명부로 자동 접수합니다. 실제 출금은 아직 일어나지 않습니다.'
+    };
+    Object.keys(map).forEach(function (id) { var el = document.getElementById(id); if (el) el.textContent = map[id]; });
+  }
+  /* 신청서 복사·확인증에 붙는 안내 문장 */
+  function sheetCopyHead(rec, kind) {
+    var st = rec && rec.sheet && rec.sheet.state;
+    if (st === 'sent') return kind === 'join' ? '※ 앱에서 작성해 구글 시트 신청명부로 전송한 가입신청서입니다. ' : '※ 앱에서 작성해 구글 시트 신청명부로 전송한 CMS 출금이체 동의 신청서입니다. ';
+    if (st === 'failed') return kind === 'join' ? '※ 앱에서 작성해 이 기기에 저장한 가입신청서입니다(구글 시트 전송 실패). ' : '※ 앱에서 작성해 이 기기에 저장한 CMS 출금이체 동의 신청서입니다(구글 시트 전송 실패). ';
+    if (st === 'sending') return kind === 'join' ? '※ 앱에서 작성해 구글 시트 신청명부로 보내는 중인 가입신청서입니다(이 기기에도 저장). ' : '※ 앱에서 작성해 구글 시트 신청명부로 보내는 중인 CMS 동의 신청서입니다(이 기기에도 저장). ';
+    return kind === 'join' ? '※ 1단계 앱에서 이 기기에 저장된 가입신청서입니다. ' : '※ 1단계 앱에서 이 기기에 저장된 동의 신청서입니다. ';
   }
 
   /* ---------- 탭 이동 ---------- */
@@ -307,7 +431,7 @@
     L.push('총 납부액: ' + won(rec.total) + '원');
     L.push('동의: 정관·규약 동의 / 납입·의무 확인 / 개인정보 수집·이용' + (rec.agree && rec.agree.marketing ? ' / 광고성 정보 수신' : ' / 광고성 정보 수신 미동의'));
     L.push('신청일시: ' + dateTimeStr(rec.ts));
-    L.push('※ 1단계 앱에서 이 기기에 저장된 가입신청서입니다. 실제 조합원 확정은 출자금 납입과 이사회 승인 후입니다(정관 제11조).');
+    L.push(sheetCopyHead(rec, 'join') + '실제 조합원 확정은 출자금 납입과 이사회 승인 후입니다(정관 제11조).');
     return L.join('\n');
   }
 
@@ -375,10 +499,12 @@
       focusFirst(first);
       return;
     }
+    if (sheetEnabled()) rec.sheet = { state: 'sending', at: Date.now() };
     if (!saveJoin(rec)) { toast('저장 공간이 부족해 신청서를 저장하지 못했어요.'); return; }
     refreshSavedUI();
     openJoinSuccess(rec);
     resetJoinForm();
+    if (sheetEnabled()) sendToSheet(rec);
   }
 
   function certJoinHTML(rec) {
@@ -402,7 +528,7 @@
         '<dl class="cert-rows">' + rows + '</dl>' +
         '<div class="cert-bottom"><p>위 ' + (rec.type === 'corporate' ? '법인' : '사람') + '은(는) 로컬소비자협동조합 조합원 가입을 신청하였기에 이 확인증을 드립니다.</p>' +
           '<div class="cert-seal" aria-hidden="true"><span>신청<br>확인</span></div></div>' +
-        '<p class="cert-note">※ 1단계 전자 신청 확인증 · 실제 조합원 확정은 출자금 납입과 이사회 승인 후입니다(정관 제11조).</p>' +
+        '<p class="cert-note">※ ' + (sheetEnabled() ? '전자 신청 확인증' : '1단계 전자 신청 확인증') + ' · 실제 조합원 확정은 출자금 납입과 이사회 승인 후입니다(정관 제11조).</p>' +
       '</div></div>';
   }
 
@@ -426,11 +552,15 @@
   }
 
   function openJoinSuccess(rec) {
+    var on = sheetEnabled();
     pushModal({
-      title: '가입 신청서를 저장했어요',
-      body: '<p class="cert-caption">' + CHECK + ' 아래 확인증은 가입 신청을 확인하는 1단계 전자 확인증입니다.</p>' +
+      title: on ? '가입 신청서를 제출했어요' : '가입 신청서를 저장했어요',
+      body: '<p class="cert-caption">' + CHECK + ' 아래 확인증은 가입 신청을 확인하는 ' + (on ? '전자' : '1단계 전자') + ' 확인증입니다.</p>' +
         certJoinHTML(rec) + joinSummaryHTML(rec) +
-        '<p class="hint" style="margin-top:12px">1단계 앱에서는 이 기기에만 저장되며, 조합에 자동으로 접수되지 않습니다. 실제 조합원 확정은 출자금 납입과 이사회 승인 후입니다(정관 제11조).</p>',
+        sheetStatusBoxHTML(rec) +
+        '<p class="hint" style="margin-top:12px">' + (on
+          ? '제출하신 신청서는 구글 시트 ‘로컬소비자협동조합_신청명부’(소유자 전용)로 전송됩니다. 실제 조합원 확정은 출자금 납입과 이사회 승인 후입니다(정관 제11조).'
+          : '1단계 앱에서는 이 기기에만 저장되며, 조합에 자동으로 접수되지 않습니다. 실제 조합원 확정은 출자금 납입과 이사회 승인 후입니다(정관 제11조).') + '</p>',
       foot: '<button type="button" class="btn btn-primary btn-block" id="mCopyJoin">신청서 복사하기</button>' +
         '<div class="cta-row"><button type="button" class="btn btn-ghost btn-sm" id="mGoTransfer">바로 계좌이체 안내</button>' +
         '<button type="button" class="btn btn-ghost btn-sm" id="mGoCms">CMS 자동이체 신청</button></div>' +
@@ -439,6 +569,7 @@
         root.querySelector('#mCopyJoin').addEventListener('click', function () { doCopy(joinCopyText(rec), '신청서를 복사했어요.'); });
         root.querySelector('#mGoTransfer').addEventListener('click', function () { closeAllModals(); go('transfer'); applyTransferFor(rec); });
         root.querySelector('#mGoCms').addEventListener('click', function () { closeAllModals(); go('cms'); applyCmsFor(rec); });
+        wireSheetRetry(root, rec);
       }
     });
   }
@@ -704,7 +835,7 @@
     L.push('출금이체 동의: 동의함');
     L.push('전자서명: 서명 이미지 포함 (기기 저장)');
     L.push('신청일시: ' + dateTimeStr(rec.ts));
-    L.push('※ 실제 정기 자동출금은 법인통장 및 CMS 대행사(효성·나이스 등) 계약 완료 후 연동됩니다. 1단계 앱에서 이 기기에 저장된 동의 신청서입니다.');
+    L.push(sheetCopyHead(rec, 'cms') + '실제 정기 자동출금은 법인통장 및 CMS 대행사(효성·나이스 등) 계약 완료 후 연동됩니다.');
     return L.join('\n');
   }
 
@@ -726,7 +857,7 @@
         '<div class="cert-bottom"><p>예금주 ' + esc(rec.holder) + '은(는) 위 계좌에서 매월 ' + rec.day + '일 ' + won(rec.amount) + '원의 출금이체를 신청하였기에 이 확인증을 드립니다.</p>' +
           (rec.sig ? '<img class="cert-sign" src="' + rec.sig + '" alt="전자서명">' : '<div class="cert-seal" aria-hidden="true"><span>신청<br>확인</span></div>') +
         '</div>' +
-        '<p class="cert-note">※ 1단계 전자 신청 확인증 · 실제 출금은 법인통장 및 CMS 대행사 계약 완료 후 연동됩니다.</p>' +
+        '<p class="cert-note">※ ' + (sheetEnabled() ? '전자 신청 확인증' : '1단계 전자 신청 확인증') + ' · 실제 출금은 법인통장 및 CMS 대행사 계약 완료 후 연동됩니다.</p>' +
       '</div></div>';
   }
 
@@ -771,24 +902,31 @@
     }
     rec.sig = SIG.image();
     rec.createdAt = new Date(rec.ts).toISOString();
+    if (sheetEnabled()) rec.sheet = { state: 'sending', at: Date.now() };
     if (!saveCms(rec)) { toast('저장 공간이 부족해 동의 신청서를 저장하지 못했어요.'); return; }
     refreshSavedUI();
     openCmsSuccess(rec);
     resetCmsForm();
+    if (sheetEnabled()) sendToSheet(rec);
   }
 
   function openCmsSuccess(rec) {
+    var on = sheetEnabled();
     pushModal({
-      title: 'CMS 동의 신청서를 저장했어요',
-      body: '<p class="cert-caption">' + CHECK + ' 아래 확인증은 출금이체 동의 신청을 확인하는 1단계 전자 확인증입니다.</p>' +
+      title: on ? 'CMS 동의 신청서를 제출했어요' : 'CMS 동의 신청서를 저장했어요',
+      body: '<p class="cert-caption">' + CHECK + ' 아래 확인증은 출금이체 동의 신청을 확인하는 ' + (on ? '전자' : '1단계 전자') + ' 확인증입니다.</p>' +
         certCmsHTML(rec) + cmsSummaryHTML(rec) +
-        '<p class="hint" style="margin-top:12px">1단계 앱에서는 이 기기에만 저장되며, 실제 출금은 법인통장과 CMS 대행사(효성·나이스 등) 계약이 끝난 뒤 연동됩니다.</p>',
+        sheetStatusBoxHTML(rec) +
+        '<p class="hint" style="margin-top:12px">' + (on
+          ? '제출하신 동의 신청서는 구글 시트 ‘로컬소비자협동조합_신청명부’(소유자 전용)로 전송됩니다. 실제 출금은 법인통장과 CMS 대행사(효성·나이스 등) 계약이 끝난 뒤 연동됩니다.'
+          : '1단계 앱에서는 이 기기에만 저장되며, 실제 출금은 법인통장과 CMS 대행사(효성·나이스 등) 계약이 끝난 뒤 연동됩니다.') + '</p>',
       foot: '<button type="button" class="btn btn-primary btn-block" id="mCopyCms">신청서 복사하기</button>' +
         '<button type="button" class="btn btn-ghost btn-block" id="mOpenHist">내 신청 내역 보기</button>' +
         '<button type="button" class="btn btn-soft btn-block" data-close="1">닫기</button>',
       onMount: function (root) {
         root.querySelector('#mCopyCms').addEventListener('click', function () { doCopy(cmsCopyText(rec), '신청서를 복사했어요.'); });
         root.querySelector('#mOpenHist').addEventListener('click', function () { closeAllModals(); openHistory(); });
+        wireSheetRetry(root, rec);
       }
     });
   }
@@ -1260,6 +1398,7 @@
         '<div class="hist-top"><span class="tag terra">' + tag + '</span><span class="hist-date">' + dateStr(r.ts) + '</span></div>' +
         '<div class="hist-name">' + esc(r.name) + '</div>' +
         '<div class="hist-sub">출자 ' + r.shares + '좌 · 총 ' + won(r.total) + '원 · ' + esc(r.id) + '</div>' +
+        histSheetPill(r) +
         '<div class="hist-acts"><button type="button" class="btn btn-soft btn-sm" data-act="detail">확인증·상세</button>' +
         '<button type="button" class="btn btn-ghost btn-sm" data-act="copy">복사</button>' +
         '<button type="button" class="btn btn-ghost btn-sm" data-act="del">삭제</button></div></div>';
@@ -1268,6 +1407,7 @@
       '<div class="hist-top"><span class="tag green">CMS 자동이체 동의</span><span class="hist-date">' + dateStr(r.ts) + '</span></div>' +
       '<div class="hist-name">' + esc(r.holder) + '</div>' +
       '<div class="hist-sub">' + esc(r.payKind) + ' · 월 ' + won(r.amount) + '원 · 매월 ' + r.day + '일 · ' + esc(r.id) + '</div>' +
+      histSheetPill(r) +
       '<div class="hist-acts"><button type="button" class="btn btn-soft btn-sm" data-act="detail">확인증·상세</button>' +
       '<button type="button" class="btn btn-ghost btn-sm" data-act="copy">복사</button>' +
       '<button type="button" class="btn btn-ghost btn-sm" data-act="del">삭제</button></div></div>';
@@ -1278,7 +1418,7 @@
       return '<div class="empty">아직 저장된 신청 내역이 없습니다.<br>가입 신청서나 CMS 동의 신청서를 제출하면 이 기기에 보관되어 여기에서 확인할 수 있습니다.</div>' +
         '<button type="button" class="btn btn-primary btn-block" data-go="join" data-hist-go="join">가입 신청하러 가기</button>';
     }
-    return '<p class="hint" style="margin:0 0 10px">이 기기에 저장된 신청서 ' + list.length + '건입니다. 1단계 앱에서는 조합에 자동으로 접수되지 않습니다.</p>' + list.map(histItemHTML).join('');
+    return '<p class="hint" style="margin:0 0 10px">이 기기에 저장된 신청서 ' + list.length + '건입니다. ' + (sheetEnabled() ? '제출한 신청서는 구글 시트 신청명부로도 전송됩니다.' : '1단계 앱에서는 조합에 자동으로 접수되지 않습니다.') + '</p>' + list.map(histItemHTML).join('');
   }
   function wireHist(root) {
     var bodyEl = root.querySelector('.sheet-body');
@@ -1312,9 +1452,11 @@
     var r = item.rec, body;
     if (item.kind === 'join') {
       body = '<p class="cert-caption">' + CHECK + ' 디지털 가입 신청 확인증</p>' + certJoinHTML(r) + joinSummaryHTML(r) +
+        sheetStatusBoxHTML(r) +
         '<p class="hint" style="margin-top:12px">신청일시: ' + dateTimeStr(r.ts) + '</p>';
     } else {
       body = '<p class="cert-caption">' + CHECK + ' 디지털 CMS 동의 신청 확인증</p>' + certCmsHTML(r) + cmsSummaryHTML(r) +
+        sheetStatusBoxHTML(r) +
         '<p class="hint" style="margin-top:12px">신청일시: ' + dateTimeStr(r.ts) + '</p>';
     }
     pushModal({
@@ -1326,6 +1468,7 @@
         root.querySelector('#hdCopy').addEventListener('click', function () {
           doCopy(item.kind === 'join' ? joinCopyText(r) : cmsCopyText(r), '신청서를 복사했어요.');
         });
+        wireSheetRetry(root, r);
       }
     });
   }
@@ -1335,7 +1478,7 @@
     pushModal({
       title: '신청 내역을 삭제할까요?',
       body: '<p style="font-size:15.5px; line-height:1.7; margin:0 0 10px"><b>' + esc(label) + '</b></p>' +
-        '<p class="hint" style="margin:0">이 기기에 저장된 내역에서 지워지며, 되돌릴 수 없습니다. 필요하시면 먼저 “신청서 복사하기”로 내용을 보관해 주세요.</p>',
+        '<p class="hint" style="margin:0">이 기기에 저장된 내역에서 지워지며, 되돌릴 수 없습니다.' + (sheetEnabled() ? ' 구글 시트에 이미 접수된 신청은 시트에서 지워지지 않습니다.' : '') + ' 필요하시면 먼저 “신청서 복사하기”로 내용을 보관해 주세요.</p>',
       foot: '<button type="button" class="btn btn-primary btn-block" id="delNo">취소</button>' +
         '<button type="button" class="btn btn-block" id="delYes" style="background:var(--danger); color:#fff">삭제하기</button>',
       onMount: function (root) {
@@ -1358,6 +1501,7 @@
   function init() {
     SIG = initSig();
     window.SIG = SIG;
+    applySheetModeTexts();
     buildIndex();
     initJoin();
     initCms();
