@@ -301,13 +301,16 @@
   var rendered = {};
   var termsDoc = 'jeonggwan';
   function go(tab) {
+    var prevTab = currentTab;
     currentTab = tab;
+    if (prevTab === 'admin' && tab !== 'admin') adminLockQuiet();
     $$('.tab').forEach(function (sec) { sec.classList.toggle('is-active', sec.dataset.tab === tab); });
     $$('.tabbar button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.go === tab ? 'true' : 'false'); });
     if (tab === 'terms') { ensureDoc(termsDoc); if (!$('#zgCoreList').children.length) renderZgCore(); }
     if (tab === 'transfer') refreshTransfer();
     if (tab === 'home') refreshSavedUI();
     if (tab === 'cms') requestAnimationFrame(function () { if (window.SIG) SIG.ensure(); });
+    if (tab === 'admin') adminOnEnter();
     window.scrollTo(0, 0);
   }
   document.addEventListener('click', function (e) {
@@ -1496,6 +1499,367 @@
   }
 
   /* =====================================================================
+     관리자 모드 (PIN 잠금 · 서버 검증)
+     ---------------------------------------------------------------------
+     · 비밀번호(PIN)는 이 페이지의 메모리(ADMIN.pin)에만 잠시 두며
+       localStorage · sessionStorage 어디에도 저장하지 않습니다.
+     · PIN 검증과 상태 변경은 Google Apps Script(admin_list / admin_update)
+       서버에서만 합니다. 응답을 읽어야 하므로 no-cors 없이 POST 합니다.
+     · [잠그기]를 누르거나 다른 탭으로 이동하면 즉시 PIN 을 지웁니다.
+     ===================================================================== */
+  var ADMIN = { pin: null, data: null, tab: 'join', busy: false };
+  var ADMIN_APPROVE_LABEL = { '대기': '확인 대기' };
+  var ADMIN_DEPOSIT_FALLBACK = ['확인 대기', '입금 확인', '미납'];
+  var ADMIN_APPROVE_FALLBACK = ['대기', '승인', '보류', '반려'];
+  var ADMIN_CMS_FALLBACK = ['접수 대기', '확인 중', '처리 완료', '보류', '반려'];
+
+  function adminPost(payload) {
+    if (!sheetEnabled()) {
+      return Promise.resolve({ ok: false, error: 'NO_ENDPOINT' });
+    }
+    if (typeof fetch !== 'function') {
+      return Promise.resolve({ ok: false, error: 'NO_FETCH' });
+    }
+    try {
+      return fetch(String(SHEET_ENDPOINT || '').trim(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      }).then(function (res) {
+        if (!res) return { ok: false, error: 'BAD_RESPONSE' };
+        return res.text().then(function (txt) {
+          var obj = null;
+          try { obj = JSON.parse(txt); } catch (e) { obj = null; }
+          if (!obj || typeof obj !== 'object') return { ok: false, error: 'BAD_RESPONSE' };
+          return obj;
+        });
+      }).catch(function () {
+        return { ok: false, error: 'NETWORK' };
+      });
+    } catch (e) {
+      return Promise.resolve({ ok: false, error: 'NETWORK' });
+    }
+  }
+
+  function adminErrorText(res) {
+    var code = res && res.error;
+    if (code === 'ADMIN_PIN_NOT_SET') return '아직 Apps Script에 ADMIN_PIN이 설정되지 않았습니다. 구글 시트 → 확장 프로그램 → Apps Script → 프로젝트 설정(⚙) → 스크립트 속성에 ADMIN_PIN을 추가하고 새 버전으로 배포해 주세요.';
+    if (code === 'INVALID_PIN') return '비밀번호가 일치하지 않습니다.' + (res.attemptsLeft != null ? ' (남은 시도 ' + res.attemptsLeft + '회)' : '');
+    if (code === 'TOO_MANY_ATTEMPTS') return '비밀번호를 여러 번 잘못 입력해 잠시 잠겼습니다. 5분 뒤 다시 시도해 주세요.';
+    if (code === 'NO_ENDPOINT') return '구글 시트 주소(SHEET_ENDPOINT)가 아직 설정되지 않았습니다.';
+    if (code === 'NO_FETCH') return '이 화면에서는 서버에 연결할 수 없습니다.';
+    if (code === 'NETWORK') return '서버에 연결하지 못했습니다. 네트워크를 확인해 주세요. Pickle 앱 안에서는 외부 연결이 막혀 있을 수 있으니, 브라우저에서 앱 주소(lbsnews4113-boop.github.io/local-consumer-coop)로 열어 이용해 주세요.';
+    if (code === 'BAD_RESPONSE') return '서버 응답을 해석하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+    return (res && res.message) ? String(res.message) : '요청을 처리하지 못했습니다.';
+  }
+  function adminIsAuthError(res) {
+    var c = res && res.error;
+    return c === 'INVALID_PIN' || c === 'TOO_MANY_ATTEMPTS' || c === 'ADMIN_PIN_NOT_SET';
+  }
+
+  function adminShowLock(msg) {
+    var lock = $('#adminLock'), dash = $('#adminDash'), m = $('#adminLockMsg');
+    if (dash) dash.hidden = true;
+    if (lock) lock.hidden = false;
+    if (m) {
+      if (msg) { m.textContent = msg; m.className = 'admin-msg is-error'; m.hidden = false; }
+      else { m.textContent = ''; m.hidden = true; }
+    }
+    var err = $('#err-adminPin');
+    if (err) { err.textContent = ''; err.classList.remove('show'); }
+    var btn = $('#adminUnlockBtn');
+    if (btn) { btn.disabled = false; btn.textContent = '잠금 해제'; }
+  }
+  function adminShowDash() {
+    var lock = $('#adminLock'), dash = $('#adminDash'), m = $('#adminLockMsg');
+    if (lock) lock.hidden = true;
+    if (dash) dash.hidden = false;
+    if (m) { m.hidden = true; m.textContent = ''; }
+    adminRender();
+  }
+  function adminOnEnter() {
+    if (ADMIN.pin && ADMIN.data) { adminShowDash(); return; }
+    var input = $('#adminPin');
+    if (input) input.value = '';
+    adminShowLock('');
+  }
+  function adminLockQuiet() {
+    if (!ADMIN.pin && !ADMIN.data) return;
+    ADMIN.pin = null; ADMIN.data = null; ADMIN.busy = false;
+    var input = $('#adminPin'); if (input) input.value = '';
+    adminShowLock('');
+  }
+  function adminLockNow() {
+    ADMIN.pin = null; ADMIN.data = null; ADMIN.busy = false;
+    var input = $('#adminPin'); if (input) input.value = '';
+    var list = $('#adminList'); if (list) list.innerHTML = '';
+    adminShowLock('');
+    toast('관리자를 잠갔어요.');
+  }
+
+  function adminUnlock() {
+    if (ADMIN.busy) return;
+    var input = $('#adminPin'), err = $('#err-adminPin');
+    var pin = input ? String(input.value || '').trim() : '';
+    if (!pin) {
+      if (err) { err.textContent = '관리자 비밀번호를 입력해 주세요.'; err.classList.add('show'); }
+      if (input) { try { input.focus(); } catch (e) {} }
+      return;
+    }
+    if (err) { err.textContent = ''; err.classList.remove('show'); }
+    ADMIN.busy = true;
+    var btn = $('#adminUnlockBtn');
+    if (btn) { btn.disabled = true; btn.textContent = '확인 중…'; }
+    var m = $('#adminLockMsg'); if (m) { m.hidden = true; m.textContent = ''; }
+    adminPost({ type: 'admin_list', pin: pin }).then(function (res) {
+      ADMIN.busy = false;
+      if (btn) { btn.disabled = false; btn.textContent = '잠금 해제'; }
+      if (currentTab !== 'admin') return;
+      if (res && res.ok === true) {
+        ADMIN.pin = pin;
+        ADMIN.data = res;
+        ADMIN.tab = 'join';
+        if (input) input.value = '';
+        adminShowDash();
+        return;
+      }
+      if (input) input.value = '';
+      adminShowLock(adminErrorText(res));
+    });
+  }
+
+  function adminOpts(key, fallback) {
+    var o = ADMIN.data && ADMIN.data.options && ADMIN.data.options[key];
+    return (o && o.length) ? o : fallback;
+  }
+  function adminOptionsHTML(list, current, labels) {
+    var a = (list || []).slice();
+    current = current == null ? '' : String(current);
+    if (current && a.indexOf(current) < 0) a.push(current);
+    return a.map(function (v) {
+      var lab = (labels && labels[v]) ? labels[v] : v;
+      return '<option value="' + esc(v) + '"' + (v === current ? ' selected' : '') + '>' + esc(lab) + '</option>';
+    }).join('');
+  }
+  function depositClass(v) { return v === '입금 확인' ? 'ok' : (v === '미납' ? 'no' : 'wait'); }
+  function approveClass(v) { return v === '승인' ? 'ok' : (v === '반려' ? 'no' : (v === '보류' ? 'hold' : 'wait')); }
+  function cmsClass(v) { return v === '처리 완료' ? 'ok' : (v === '반려' ? 'no' : (v === '보류' ? 'hold' : 'wait')); }
+  function adminApproveLabel(v) { return ADMIN_APPROVE_LABEL[v] || v || ''; }
+
+  function adminSummaryHTML(s) {
+    s = s || {};
+    var cards = [
+      { label: '총 신청', val: won(s.totalJoin || 0) + '건', sub: '개인 ' + (s.personal || 0) + ' · 법인 ' + (s.corporate || 0) },
+      { label: '확인 대기', val: won(s.pendingDeposit || 0) + '건', sub: '입금 완료 ' + (s.depositPaid || 0) + ' · 미납 ' + (s.unpaid || 0) },
+      { label: 'CMS 신청', val: won(s.cmsCount || 0) + '건', sub: '출금이체 동의 신청' },
+      { label: '총 납부 예정액', val: won(s.totalDue || 0) + '원', sub: '총 출자 ' + (s.totalShares || 0) + '좌 · 승인 완료 ' + (s.approved || 0) }
+    ];
+    return cards.map(function (c) {
+      return '<div class="asm-card"><span class="asm-label">' + c.label + '</span><b class="asm-val">' + c.val + '</b><span class="asm-sub">' + c.sub + '</span></div>';
+    }).join('');
+  }
+
+  function adminJoinCardHTML(j, idx) {
+    var isCorp = String(j.joinType || '').indexOf('법인') >= 0;
+    var phoneD = digits(j.phone);
+    var rows = [];
+    rows.push(['연락처', phoneD ? '<a href="tel:' + phoneD + '">' + esc(j.phone) + '</a>' : '—']);
+    rows.push(['추천인', j.ref ? esc(j.ref) : '—']);
+    if (isCorp) {
+      if (j.ceo) rows.push(['대표자', esc(j.ceo)]);
+      if (j.manager) rows.push(['담당자', esc(j.manager)]);
+      if (j.bizno) rows.push(['사업자번호', esc(j.bizno)]);
+    }
+    if (j.email) rows.push(['이메일', esc(j.email)]);
+    if (j.addr) rows.push(['주소', esc(j.addr)]);
+    var meta = rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>'; }).join('');
+    var saveBtn = j.id
+      ? '<button type="button" class="btn btn-primary btn-sm" data-save="join" data-idx="' + idx + '">저장</button>'
+      : '<button type="button" class="btn btn-primary btn-sm" disabled>저장</button>';
+    return '<article class="acard" data-idx="' + idx + '" data-sheet="가입신청">' +
+      '<div class="acard-top">' +
+        '<div class="acard-who">' +
+          '<div class="acard-tags"><span class="tag ' + (isCorp ? 'green' : 'terra') + '">' + esc(j.joinType || '개인 조합원') + '</span></div>' +
+          '<h3 class="acard-name">' + esc(j.name || '(성명 없음)') + '</h3>' +
+          '<p class="acard-id">' + esc(j.id || '신청번호 없음') + ' · ' + esc(j.dateTime || '') + '</p>' +
+        '</div>' +
+        '<div class="acard-amt"><b>' + won(j.total) + '원</b><small>' + esc(j.shares) + '좌</small></div>' +
+      '</div>' +
+      '<dl class="acard-meta">' + meta + '</dl>' +
+      '<div class="acard-state">' +
+        '<span class="st-pill ' + depositClass(j.depositStatus) + '">입금 · ' + esc(j.depositStatus) + '</span>' +
+        '<span class="st-pill ' + approveClass(j.approveStatus) + '">승인 · ' + esc(adminApproveLabel(j.approveStatus)) + '</span>' +
+      '</div>' +
+      '<div class="acard-form">' +
+        '<div class="acard-row">' +
+          '<div class="acard-field"><label for="dep-' + idx + '">입금 상태</label><select class="input" id="dep-' + idx + '" data-f="depositStatus">' + adminOptionsHTML(adminOpts('deposit', ADMIN_DEPOSIT_FALLBACK), j.depositStatus) + '</select></div>' +
+          '<div class="acard-field"><label for="apr-' + idx + '">승인 상태</label><select class="input" id="apr-' + idx + '" data-f="approveStatus">' + adminOptionsHTML(adminOpts('approve', ADMIN_APPROVE_FALLBACK), j.approveStatus, ADMIN_APPROVE_LABEL) + '</select></div>' +
+        '</div>' +
+        '<div class="acard-field"><label for="note-' + idx + '">비고</label><input class="input" id="note-' + idx + '" data-f="note" type="text" maxlength="300" autocomplete="off" value="' + esc(j.note) + '" placeholder="메모 (선택)"></div>' +
+        '<div class="acard-save-row"><span class="acard-msg" data-msg aria-live="polite"></span>' + saveBtn + '</div>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function adminCmsCardHTML(c, idx) {
+    var rows = [];
+    rows.push(['희망이체일', esc(c.day || '—')]);
+    rows.push(['은행·계좌', esc(c.bank || '—') + ' · 계좌 끝 ' + esc(c.acctLast4 || '****')]);
+    rows.push(['예금주 구분', esc(c.idType || '—') + (c.idNumMasked ? ' · ' + esc(c.idNumMasked) : '')]);
+    rows.push(['서명·동의', esc(c.signed || '—') + ' / ' + esc(c.agreed || '—')]);
+    var meta = rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>'; }).join('');
+    var saveBtn = c.id
+      ? '<button type="button" class="btn btn-primary btn-sm" data-save="cms" data-idx="' + idx + '">저장</button>'
+      : '<button type="button" class="btn btn-primary btn-sm" disabled>저장</button>';
+    return '<article class="acard" data-idx="' + idx + '" data-sheet="CMS신청">' +
+      '<div class="acard-top">' +
+        '<div class="acard-who">' +
+          '<div class="acard-tags"><span class="tag terra">CMS 출금이체</span></div>' +
+          '<h3 class="acard-name">' + esc(c.holder || '(예금주 없음)') + '</h3>' +
+          '<p class="acard-id">' + esc(c.id || '신청번호 없음') + ' · ' + esc(c.dateTime || '') + '</p>' +
+        '</div>' +
+        '<div class="acard-amt"><b>월 ' + won(c.amount) + '원</b><small>' + esc(c.payKind || '') + '</small></div>' +
+      '</div>' +
+      '<dl class="acard-meta">' + meta + '</dl>' +
+      '<div class="acard-state"><span class="st-pill ' + cmsClass(c.status) + '">처리 · ' + esc(c.status) + '</span></div>' +
+      '<div class="acard-form">' +
+        '<div class="acard-field"><label for="st-' + idx + '">처리 상태</label><select class="input" id="st-' + idx + '" data-f="status">' + adminOptionsHTML(adminOpts('cmsStatus', ADMIN_CMS_FALLBACK), c.status) + '</select></div>' +
+        '<div class="acard-field"><label for="note-' + idx + '">비고</label><input class="input" id="note-' + idx + '" data-f="note" type="text" maxlength="300" autocomplete="off" value="' + esc(c.note) + '" placeholder="메모 (선택)"></div>' +
+        '<div class="acard-save-row"><span class="acard-msg" data-msg aria-live="polite"></span>' + saveBtn + '</div>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function adminRenderSummary() {
+    var d = ADMIN.data || {};
+    var joins = d.joins || [], cms = d.cms || [];
+    var sumEl = $('#adminSummary'); if (sumEl) sumEl.innerHTML = adminSummaryHTML(d.summary || {});
+    var cj = $('#adminCntJoin'); if (cj) cj.textContent = String(joins.length);
+    var cc = $('#adminCntCms'); if (cc) cc.textContent = String(cms.length);
+    $$('#adminTabs button').forEach(function (b) {
+      var on = b.dataset.atab === ADMIN.tab;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+  function adminRenderList() {
+    var el = $('#adminList'); if (!el) return;
+    var d = ADMIN.data || {};
+    if (ADMIN.tab === 'cms') {
+      var cms = d.cms || [];
+      el.innerHTML = cms.length ? cms.map(function (c, i) { return adminCmsCardHTML(c, i); }).join('')
+        : '<div class="admin-empty">아직 접수된 CMS 신청이 없습니다.</div>';
+    } else {
+      var joins = d.joins || [];
+      el.innerHTML = joins.length ? joins.map(function (j, i) { return adminJoinCardHTML(j, i); }).join('')
+        : '<div class="admin-empty">아직 접수된 가입 신청이 없습니다.</div>';
+    }
+  }
+  function adminRender() {
+    adminRenderSummary();
+    adminRenderList();
+  }
+
+  function adminRefresh() {
+    if (!ADMIN.pin || ADMIN.busy) return;
+    ADMIN.busy = true;
+    var btn = $('#adminRefresh');
+    if (btn) { btn.disabled = true; btn.textContent = '불러오는 중…'; }
+    var dm = $('#adminDashMsg'); if (dm) { dm.hidden = true; dm.textContent = ''; }
+    adminPost({ type: 'admin_list', pin: ADMIN.pin }).then(function (res) {
+      ADMIN.busy = false;
+      if (btn) { btn.disabled = false; btn.textContent = '새로고침'; }
+      if (!ADMIN.pin) return;
+      if (res && res.ok === true) {
+        ADMIN.data = res;
+        adminRender();
+        toast('최신 내용으로 불러왔어요.');
+        return;
+      }
+      if (adminIsAuthError(res)) {
+        ADMIN.pin = null; ADMIN.data = null;
+        adminShowLock(adminErrorText(res));
+        return;
+      }
+      if (dm) { dm.textContent = adminErrorText(res); dm.className = 'admin-msg is-error'; dm.hidden = false; }
+    });
+  }
+
+  function adminSaveCard(btn) {
+    if (!ADMIN.pin || ADMIN.busy) return;
+    var card = btn.closest('.acard'); if (!card) return;
+    var idx = Number(card.dataset.idx);
+    var isCms = card.dataset.sheet === 'CMS신청';
+    var list = isCms ? (ADMIN.data && ADMIN.data.cms) : (ADMIN.data && ADMIN.data.joins);
+    var item = list ? list[idx] : null;
+    if (!item || !item.id) return;
+    var msgEl = card.querySelector('[data-msg]');
+    function say(t, cls) { if (msgEl) { msgEl.textContent = t || ''; msgEl.className = 'acard-msg' + (cls ? ' ' + cls : ''); } }
+    function field(name) { var el = card.querySelector('[data-f="' + name + '"]'); return el ? el.value : ''; }
+    var payload;
+    if (isCms) {
+      payload = { type: 'admin_update', pin: ADMIN.pin, sheet: 'CMS신청', id: item.id, status: field('status'), note: field('note') };
+    } else {
+      payload = { type: 'admin_update', pin: ADMIN.pin, sheet: '가입신청', id: item.id, depositStatus: field('depositStatus'), approveStatus: field('approveStatus'), note: field('note') };
+    }
+    ADMIN.busy = true;
+    var label = btn.textContent;
+    btn.disabled = true; btn.textContent = '저장 중…';
+    say('', '');
+    adminPost(payload).then(function (res) {
+      ADMIN.busy = false;
+      if (!ADMIN.pin) return;
+      if (res && res.ok === true) {
+        if (isCms) ADMIN.data.cms[idx] = res.row; else ADMIN.data.joins[idx] = res.row;
+        if (res.summary) ADMIN.data.summary = res.summary;
+        adminRenderSummary();
+        card.outerHTML = isCms ? adminCmsCardHTML(res.row, idx) : adminJoinCardHTML(res.row, idx);
+        var fresh = $('#adminList .acard[data-idx="' + idx + '"]');
+        var freshMsg = fresh ? fresh.querySelector('[data-msg]') : null;
+        if (freshMsg) {
+          var unchanged = res.changed === false;
+          freshMsg.textContent = unchanged ? '변경된 내용이 없습니다.' : '저장했어요.';
+          freshMsg.className = 'acard-msg' + (unchanged ? '' : ' is-ok');
+        }
+        if (res.changed !== false) toast('저장했어요.');
+        return;
+      }
+      if (adminIsAuthError(res)) {
+        ADMIN.pin = null; ADMIN.data = null;
+        adminShowLock(adminErrorText(res));
+        return;
+      }
+      btn.disabled = false; btn.textContent = label || '저장';
+      say(adminErrorText(res), 'is-error');
+    });
+  }
+
+  function initAdmin() {
+    var form = $('#adminLoginForm');
+    if (form) form.addEventListener('submit', function (e) { e.preventDefault(); adminUnlock(); });
+    var pin = $('#adminPin');
+    if (pin) pin.addEventListener('input', function () {
+      var err = $('#err-adminPin');
+      if (err && err.classList.contains('show')) { err.textContent = ''; err.classList.remove('show'); }
+    });
+    var lockBtn = $('#adminLockBtn');
+    if (lockBtn) lockBtn.addEventListener('click', adminLockNow);
+    var ref = $('#adminRefresh');
+    if (ref) ref.addEventListener('click', adminRefresh);
+    var tabs = $('#adminTabs');
+    if (tabs) tabs.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-atab]'); if (!b || ADMIN.tab === b.dataset.atab) return;
+      ADMIN.tab = b.dataset.atab;
+      adminRender();
+    });
+    var list = $('#adminList');
+    if (list) list.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-save]'); if (!btn) return;
+      adminSaveCard(btn);
+    });
+  }
+
+  /* =====================================================================
      초기화
      ===================================================================== */
   function init() {
@@ -1507,6 +1871,7 @@
     initCms();
     initTransfer();
     initTerms();
+    initAdmin();
     renderDoc('jeonggwan');
     setShares(1);
     refreshSavedUI();
