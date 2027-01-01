@@ -229,6 +229,12 @@
        읽을 수 없습니다. 그래서 fetch 가 성공하면 '전송 요청 완료', 실패하면
        '전송 실패'로만 표시하고, 시트 반영 여부는 단정하지 않습니다.
      ===================================================================== */
+  /* 소속 지역·지부(선택) — 새 열을 만들지 않고 시트의 기존 ‘비고’(note) 칸에만 적는다.
+     Apps Script(v4)는 join·cms 모두 p.note 를 비고 칸에 넣고, 값이 없으면 ‘앱 자동 접수’로 채운다. */
+  function branchNote(branch) {
+    var b = String(branch == null ? '' : branch).trim();
+    return b ? '소속 지역·지부: ' + b : '';
+  }
   function sheetPayload(rec) {
     if (rec.kind === 'join') {
       return {
@@ -236,6 +242,7 @@
         joinType: rec.type,
         name: rec.name || '', bizno: rec.bizno || '', ceo: rec.ceo || '', manager: rec.manager || '',
         phone: rec.phone || '', email: rec.email || '', addr: rec.addr || '', ref: rec.ref || '',
+        branch: rec.branch || '', note: branchNote(rec.branch),
         shares: rec.shares, fee: rec.fee, invest: rec.invest, total: rec.total,
         agree: {
           terms: !!(rec.agree && rec.agree.terms), duties: !!(rec.agree && rec.agree.duties),
@@ -247,6 +254,7 @@
       type: 'cms', id: rec.id, ts: rec.ts, dateTime: dateTimeStr(rec.ts),
       payKind: rec.payKind, amount: rec.amount, day: rec.day, bank: rec.bank,
       acct: rec.acct, holder: rec.holder, idType: rec.idType, idNum: rec.idNum,
+      branch: rec.branch || '', note: branchNote(rec.branch),
       agree: !!rec.agree, signed: !!rec.sig
     };
   }
@@ -468,6 +476,7 @@
     if (rec.email) L.push('이메일: ' + rec.email);
     L.push('주소: ' + rec.addr);
     if (rec.ref) L.push('추천인: ' + rec.ref);
+    if (rec.branch) L.push('소속 지역·지부: ' + rec.branch);
     L.push('출자 좌수: ' + rec.shares + '좌');
     L.push('평생 가입비: 10,000원 (1회)');
     L.push('출자금: ' + won(rec.invest) + '원 (' + rec.shares + '좌 × 100,000원)');
@@ -492,6 +501,7 @@
     rec.email = $('#j-email').value.trim();
     rec.addr = $('#j-addr').value.trim();
     rec.ref = $('#j-ref').value.trim();
+    rec.branch = $('#j-branch').value.trim();
     rec.shares = J.shares;
     rec.fee = 10000;
     rec.invest = rec.shares * 100000;
@@ -525,7 +535,7 @@
   }
 
   function resetJoinForm() {
-    ['j-name', 'j-corp', 'j-bizno', 'j-ceo', 'j-manager', 'j-phone', 'j-email', 'j-addr', 'j-ref'].forEach(function (id) {
+    ['j-name', 'j-corp', 'j-bizno', 'j-ceo', 'j-manager', 'j-phone', 'j-email', 'j-addr', 'j-ref', 'j-branch'].forEach(function (id) {
       var el = document.getElementById(id); if (el) el.value = '';
     });
     ['agTerms', 'agDuties', 'agPrivacy', 'agMarketing', 'agAll'].forEach(function (id) { var el = document.getElementById(id); if (el) el.checked = false; });
@@ -587,6 +597,7 @@
     if (rec.email) rows += '<div><dt>이메일</dt><dd>' + esc(rec.email) + '</dd></div>';
     rows += '<div><dt>주소</dt><dd>' + esc(rec.addr) + '</dd></div>';
     if (rec.ref) rows += '<div><dt>추천인</dt><dd>' + esc(rec.ref) + '</dd></div>';
+    if (rec.branch) rows += '<div><dt>소속 지역 · 지부</dt><dd>' + esc(rec.branch) + '</dd></div>';
     rows += '<div><dt>출자 좌수</dt><dd>' + rec.shares + '좌</dd></div>';
     rows += '<div><dt>평생 가입비</dt><dd>10,000원 (1회)</dd></div>';
     rows += '<div><dt>출자금</dt><dd>' + won(rec.invest) + '원</dd></div>';
@@ -834,6 +845,7 @@
       bank: $('#cBank').value,
       acct: digits($('#cAcct').value),
       holder: $('#cHolder').value.trim(),
+      branch: $('#cBranch').value.trim(),
       idType: C.idType,
       idNum: C.idType === 'biz' ? digits($('#cIdNum').value) : digits($('#cIdNum').value),
       agree: $('#cAgree').checked,
@@ -874,6 +886,7 @@
     L.push('은행: ' + rec.bank);
     L.push('계좌번호: ' + rec.acct);
     L.push('예금주명: ' + rec.holder);
+    if (rec.branch) L.push('소속 지역·지부: ' + rec.branch);
     L.push((rec.idType === 'biz' ? '사업자등록번호(10자리): ' : '생년월일(6자리): ') + rec.idNum);
     L.push('출금이체 동의: 동의함');
     L.push('전자서명: 서명 이미지 포함 (기기 저장)');
@@ -912,13 +925,14 @@
     rows += '<div><dt>은행</dt><dd>' + esc(rec.bank) + '</dd></div>';
     rows += '<div><dt>계좌번호</dt><dd>' + esc(rec.acct) + '</dd></div>';
     rows += '<div><dt>예금주명</dt><dd>' + esc(rec.holder) + '</dd></div>';
+    if (rec.branch) rows += '<div><dt>소속 지역 · 지부</dt><dd>' + esc(rec.branch) + '</dd></div>';
     rows += '<div><dt>' + (rec.idType === 'biz' ? '사업자등록번호' : '생년월일 (6자리)') + '</dt><dd>' + esc(rec.idType === 'biz' ? fmtBizno(rec.idNum) : rec.idNum) + '</dd></div>';
     rows += '<div><dt>출금이체 동의</dt><dd>동의함</dd></div>';
     return '<dl class="sum">' + rows + '</dl>';
   }
 
   function resetCmsForm() {
-    $('#cBank').value = ''; $('#cAcct').value = ''; $('#cHolder').value = '';
+    $('#cBank').value = ''; $('#cAcct').value = ''; $('#cHolder').value = ''; $('#cBranch').value = '';
     $('#cIdNum').value = ''; $('#cAgree').checked = false;
     clearErrors();
     if (SIG) SIG.clear();
@@ -998,8 +1012,9 @@
   }
 
   function applyCmsFor(joinRec) {
-    // 가입 신청 직후 CMS 화면으로 넘어올 때 예금주명만 미리 채워 둔다.
+    // 가입 신청 직후 CMS 화면으로 넘어올 때 예금주명·소속 지역·지부만 미리 채워 둔다.
     if (joinRec && joinRec.name) { var h = $('#cHolder'); if (h && !h.value) { h.value = joinRec.name; updateCmsAgreeText(); } }
+    if (joinRec && joinRec.branch) { var b = $('#cBranch'); if (b && !b.value) b.value = joinRec.branch; }
     if (joinRec && joinRec.type === 'corporate') setCmsIdType('biz');
   }
 
@@ -1440,7 +1455,7 @@
       return '<div class="hist" data-key="' + esc(item.key) + '">' +
         '<div class="hist-top"><span class="tag terra">' + tag + '</span><span class="hist-date">' + dateStr(r.ts) + '</span></div>' +
         '<div class="hist-name">' + esc(r.name) + '</div>' +
-        '<div class="hist-sub">출자 ' + r.shares + '좌 · 총 ' + won(r.total) + '원 · ' + esc(r.id) + '</div>' +
+        '<div class="hist-sub">출자 ' + r.shares + '좌 · 총 ' + won(r.total) + '원' + (r.branch ? ' · ' + esc(r.branch) : '') + ' · ' + esc(r.id) + '</div>' +
         histSheetPill(r) +
         '<div class="hist-acts"><button type="button" class="btn btn-soft btn-sm" data-act="detail">확인증·상세</button>' +
         '<button type="button" class="btn btn-ghost btn-sm" data-act="copy">복사</button>' +
@@ -1449,7 +1464,7 @@
     return '<div class="hist" data-key="' + esc(item.key) + '">' +
       '<div class="hist-top"><span class="tag green">CMS 자동이체 동의</span><span class="hist-date">' + dateStr(r.ts) + '</span></div>' +
       '<div class="hist-name">' + esc(r.holder) + '</div>' +
-      '<div class="hist-sub">' + esc(r.payKind) + ' · 월 ' + won(r.amount) + '원 · 매월 ' + r.day + '일 · ' + esc(r.id) + '</div>' +
+      '<div class="hist-sub">' + esc(r.payKind) + ' · 월 ' + won(r.amount) + '원 · 매월 ' + r.day + '일' + (r.branch ? ' · ' + esc(r.branch) : '') + ' · ' + esc(r.id) + '</div>' +
       histSheetPill(r) +
       '<div class="hist-acts"><button type="button" class="btn btn-soft btn-sm" data-act="detail">확인증·상세</button>' +
       '<button type="button" class="btn btn-ghost btn-sm" data-act="copy">복사</button>' +
