@@ -1546,6 +1546,7 @@
     if (code === 'ADMIN_PIN_NOT_SET') return '아직 Apps Script에 ADMIN_PIN이 설정되지 않았습니다. 구글 시트 → 확장 프로그램 → Apps Script → 프로젝트 설정(⚙) → 스크립트 속성에 ADMIN_PIN을 추가하고 새 버전으로 배포해 주세요.';
     if (code === 'INVALID_PIN') return '비밀번호가 일치하지 않습니다.' + (res.attemptsLeft != null ? ' (남은 시도 ' + res.attemptsLeft + '회)' : '');
     if (code === 'TOO_MANY_ATTEMPTS') return '비밀번호를 여러 번 잘못 입력해 잠시 잠겼습니다. 5분 뒤 다시 시도해 주세요.';
+    if (code === 'UNKNOWN_TYPE') return '아직 Apps Script가 관리자 모드(v2)로 배포되지 않았습니다. Code_v2.txt 로 코드를 바꾸고 배포 관리 → 새 버전으로 배포해 주세요.';
     if (code === 'NO_ENDPOINT') return '구글 시트 주소(SHEET_ENDPOINT)가 아직 설정되지 않았습니다.';
     if (code === 'NO_FETCH') return '이 화면에서는 서버에 연결할 수 없습니다.';
     if (code === 'NETWORK') return '서버에 연결하지 못했습니다. 네트워크를 확인해 주세요. Pickle 앱 안에서는 외부 연결이 막혀 있을 수 있으니, 브라우저에서 앱 주소(lbsnews4113-boop.github.io/local-consumer-coop)로 열어 이용해 주세요.';
