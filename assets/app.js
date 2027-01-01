@@ -1523,7 +1523,7 @@
     try {
       return fetch(String(SHEET_ENDPOINT || '').trim(), {
         method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        headers: { 'Content-Type': 'text/plain' },
         body: JSON.stringify(payload)
       }).then(function (res) {
         if (!res) return { ok: false, error: 'BAD_RESPONSE' };
