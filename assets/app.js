@@ -43,7 +43,7 @@
      Google Apps Script 웹 앱을 '모든 사용자'로 배포한 뒤 나오는 /exec 주소를
      따옴표 안에 그대로 넣으면, 제출할 때마다 구글 시트 '로컬소비자협동조합_신청명부'로
      신청서를 자동 전송합니다. (배포 안내: local-consumer-coop-sheets/SETUP_GUIDE.md) */
-  var SHEET_ENDPOINT = '';
+  var SHEET_ENDPOINT = 'https://script.google.com/macros/s/AKfycbx4LrHJa2R-85XRjjEicYml1zkmWSH-cXuaQ8OAOQCC5rrwFvuvsnU3E-_CMbKIWw5Z/exec';
   function sheetEnabled() {
     return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec(\?[^\s]*)?$/.test(String(SHEET_ENDPOINT || '').trim());
   }
