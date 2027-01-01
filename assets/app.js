@@ -58,6 +58,43 @@
     toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2800);
   }
 
+  /* ---------- 앱 공유 ----------
+     ① 스마트폰 기본 공유 시트(navigator.share)가 있으면 그대로 호출합니다(취소는 조용히 넘어감).
+     ② 없거나 실패하면 공개 주소를 클립보드에 복사(writeText → 안 되면 textarea + execCommand)하고 토스트를 띄웁니다. */
+  var SHARE_URL = 'https://lbsnews4113-boop.github.io/local-consumer-coop/';
+  var SHARE_TITLE = '로컬소비자협동조합';
+  var SHARE_TEXT = '함께 만들고 함께 누리는 로컬소비자협동조합 공식 앱입니다.';
+  var SHARE_COPIED = '앱 링크가 복사되었습니다!';
+  function copyShareLink() {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      return navigator.clipboard.writeText(SHARE_URL).then(function () { return true; }, function () { return copyText(SHARE_URL); });
+    }
+    return Promise.resolve(copyText(SHARE_URL));
+  }
+  function copyShareLinkAndTell() {
+    copyShareLink().then(function (ok) {
+      if (ok) { toast(SHARE_COPIED); return; }
+      showManualCopy(SHARE_URL);
+    });
+  }
+  function shareApp() {
+    if (navigator.share) {
+      try {
+        var p = navigator.share({ title: SHARE_TITLE, text: SHARE_TEXT, url: SHARE_URL });
+        if (p && typeof p.then === 'function') {
+          p.then(function () {}, function (err) {
+            if (err && err.name === 'AbortError') return; /* 사용자가 공유를 취소함 */
+            copyShareLinkAndTell();
+          });
+        }
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    copyShareLinkAndTell();
+  }
+
   /* ---------- 숫자 롤링 ---------- */
   function animateWon(el, target) {
     if (!el) return;
@@ -318,6 +355,9 @@
     if (!t) return;
     go(t.dataset.go);
     if (t.dataset.go === 'join' && t.dataset.jointype) setJoinType(t.dataset.jointype);
+  });
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('[data-share]')) shareApp();
   });
   document.addEventListener('click', function (e) {
     var s = e.target.closest('[data-scroll]');
