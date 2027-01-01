@@ -1743,6 +1743,15 @@
      · [잠그기]를 누르거나 다른 탭으로 이동하면 즉시 PIN 을 지웁니다.
      ===================================================================== */
   var ADMIN = { pin: null, data: null, tab: 'join', busy: false };
+  /* v4 알림·관리자 탭 상태 */
+  ADMIN.notify = null;        // admin_notify_list 응답
+  ADMIN.notifyBusy = false;
+  ADMIN.notifyFormOpen = false;
+  ADMIN.notifyEditNo = 0;     // 0 이면 신규 추가, 그 외는 수정 중인 순번
+  ADMIN.notifyDelNo = 0;      // 삭제 확인 중인 순번
+  ADMIN.notifyTest = null;    // admin_notify_test 결과
+  ADMIN.notifyMsg = null;     // { text, cls }
+  ADMIN.notifyDraft = null;   // 저장 실패 시 입력값 임시 보관
   var ADMIN_APPROVE_LABEL = { '대기': '확인 대기' };
   var ADMIN_DEPOSIT_FALLBACK = ['확인 대기', '입금 확인', '미납'];
   var ADMIN_APPROVE_FALLBACK = ['대기', '승인', '보류', '반려'];
@@ -1782,7 +1791,10 @@
     if (code === 'ADMIN_PIN_NOT_SET') return '아직 Apps Script에 ADMIN_PIN이 설정되지 않았습니다. 구글 시트 → 확장 프로그램 → Apps Script → 프로젝트 설정(⚙) → 스크립트 속성에 ADMIN_PIN을 추가하고 새 버전으로 배포해 주세요.';
     if (code === 'INVALID_PIN') return '비밀번호가 일치하지 않습니다.' + (res.attemptsLeft != null ? ' (남은 시도 ' + res.attemptsLeft + '회)' : '');
     if (code === 'TOO_MANY_ATTEMPTS') return '비밀번호를 여러 번 잘못 입력해 잠시 잠겼습니다. 5분 뒤 다시 시도해 주세요.';
-    if (code === 'UNKNOWN_TYPE') return '아직 Apps Script가 관리자 모드로 배포되지 않았습니다(v1). Code_v3.txt 로 코드를 바꾸고 배포 관리 → 새 버전으로 배포해 주세요.';
+    if (code === 'UNKNOWN_TYPE') return '아직 Apps Script가 최신 코드로 배포되지 않았습니다. Code_v4.txt 로 코드를 바꾸고 배포 관리 → 새 버전으로 배포해 주세요.';
+    if (code === 'MAX_ADMINS_EXCEEDED') return '관리자는 최대 10명까지 등록할 수 있습니다.';
+    if (code === 'CANNOT_DELETE_PRIMARY') return '대표 관리자(1번)는 삭제할 수 없습니다. 알림을 잠시 끄려면 [알림 끄기]를 눌러 주세요.';
+    if (code === 'NO_ACTIVE_ADMIN') return '활성 상태인 관리자가 없습니다. 관리자를 활성으로 바꾸거나 추가해 주세요.';
     if (code === 'NO_ENDPOINT') return '구글 시트 주소(SHEET_ENDPOINT)가 아직 설정되지 않았습니다.';
     if (code === 'NO_FETCH') return '이 화면에서는 서버에 연결할 수 없습니다.';
     if (code === 'NETWORK') return '서버에 연결하지 못했습니다. 네트워크를 확인해 주세요. Pickle 앱 안에서는 외부 연결이 막혀 있을 수 있으니, 브라우저에서 앱 주소(lbsnews4113-boop.github.io/local-consumer-coop)로 열어 이용해 주세요.';
@@ -1824,15 +1836,23 @@
   function adminLockQuiet() {
     if (!ADMIN.pin && !ADMIN.data) return;
     ADMIN.pin = null; ADMIN.data = null; ADMIN.busy = false;
+    adminNotifyReset();
     var input = $('#adminPin'); if (input) input.value = '';
     adminShowLock('');
   }
   function adminLockNow() {
     ADMIN.pin = null; ADMIN.data = null; ADMIN.busy = false;
+    adminNotifyReset();
     var input = $('#adminPin'); if (input) input.value = '';
     var list = $('#adminList'); if (list) list.innerHTML = '';
     adminShowLock('');
     toast('관리자를 잠갔어요.');
+  }
+
+  function adminNotifyReset() {
+    ADMIN.notify = null; ADMIN.notifyBusy = false;
+    ADMIN.notifyFormOpen = false; ADMIN.notifyEditNo = 0;
+    ADMIN.notifyDelNo = 0; ADMIN.notifyTest = null; ADMIN.notifyMsg = null; ADMIN.notifyDraft = null;
   }
 
   function adminUnlock() {
@@ -1858,7 +1878,9 @@
         ADMIN.data = res;
         ADMIN.tab = 'join';
         if (input) input.value = '';
+        adminNotifyReset();
         adminShowDash();
+        adminNotifyLoad();   // 알림관리자 카운터(1/10) 를 미리 불러 둡니다
         return;
       }
       if (input) input.value = '';
@@ -1885,12 +1907,13 @@
   function consultClass(v) { return v === '답변완료' ? 'ok' : (v === '보류' ? 'hold' : 'wait'); }
   function adminApproveLabel(v) { return ADMIN_APPROVE_LABEL[v] || v || ''; }
 
-  /* v3(상담문의)로 아직 배포하지 않은 서버(v2)에 붙었을 때 대시보드에 남기는 안내 */
+  /* v4 알림관리자 기능으로 아직 배포하지 않은 서버에 붙었을 때 대시보드에 남기는 안내 */
   function adminVersionNotice() {
     var dm = $('#adminDashMsg'); if (!dm) return;
     var v = ADMIN.data && ADMIN.data.version;
-    if (v && String(v) !== '3.0.0' && String(v).localeCompare('3.0.0') < 0) {
-      dm.textContent = '상담문의 기능(v3)은 아직 Apps Script에 배포되지 않았습니다. Code_v3.txt 로 코드를 바꾸고 배포 관리 → 새 버전으로 배포해 주세요. (가입신청·CMS신청 관리는 지금 그대로 됩니다)';
+    if (!v) return;
+    if (String(v).localeCompare('4.0.0') < 0) {
+      dm.textContent = '알림·관리자(v4) 기능은 아직 Apps Script에 배포되지 않았습니다. Code_v4.txt 로 코드를 바꾸고 배포 관리 → 새 버전으로 배포해 주세요. (가입신청·CMS신청·상담문의 관리는 지금 그대로 됩니다)';
       dm.className = 'admin-msg';
       dm.hidden = false;
     }
@@ -2016,6 +2039,9 @@
     var cj = $('#adminCntJoin'); if (cj) cj.textContent = String(joins.length);
     var cc = $('#adminCntCms'); if (cc) cc.textContent = String(cms.length);
     var cq = $('#adminCntConsult'); if (cq) cq.textContent = String(consults.length);
+    var cn = $('#adminCntNotify');
+    if (cn) cn.textContent = (ADMIN.notify && ADMIN.notify.ok === true && ADMIN.notify.admins)
+      ? (ADMIN.notify.admins.length + '/' + (ADMIN.notify.maxAdmins || 10)) : '–';
     $$('#adminTabs button').forEach(function (b) {
       var on = b.dataset.atab === ADMIN.tab;
       b.classList.toggle('is-on', on);
@@ -2031,7 +2057,7 @@
         : '<div class="admin-empty">아직 접수된 CMS 신청이 없습니다.</div>';
     } else if (ADMIN.tab === 'consult') {
       if (!Array.isArray(d.consults)) {
-        el.innerHTML = '<div class="admin-empty">상담문의 목록은 Apps Script를 <b>Code_v3.txt</b>로 새 버전 배포한 뒤부터 불러올 수 있습니다.<br>아직 배포 전이라면 지금은 보이지 않습니다.</div>';
+        el.innerHTML = '<div class="admin-empty">상담문의 목록은 Apps Script를 <b>Code_v4.txt</b>로 새 버전 배포한 뒤부터 불러올 수 있습니다.<br>아직 배포 전이라면 지금은 보이지 않습니다.</div>';
         return;
       }
       var consults = d.consults || [];
@@ -2039,6 +2065,9 @@
       var sumLine = '<p class="admin-consult-sum" id="adminConsultSum">상담 문의 <b>' + won(s.consultCount != null ? s.consultCount : consults.length) + '건</b> · 확인 대기 <b>' + won(s.consultPending || 0) + '건</b></p>';
       el.innerHTML = sumLine + (consults.length ? consults.map(function (c, i) { return adminConsultCardHTML(c, i); }).join('')
         : '<div class="admin-empty">아직 접수된 상담 문의가 없습니다.</div>');
+    } else if (ADMIN.tab === 'notify') {
+      el.innerHTML = adminNotifyHTML();
+      if (ADMIN.notify === null && !ADMIN.notifyBusy) adminNotifyLoad();
     } else {
       var joins = d.joins || [];
       el.innerHTML = joins.length ? joins.map(function (j, i) { return adminJoinCardHTML(j, i); }).join('')
@@ -2064,6 +2093,7 @@
         ADMIN.data = res;
         adminRender();
         adminVersionNotice();
+        if (ADMIN.notify) adminNotifyLoad();
         toast('최신 내용으로 불러왔어요.');
         return;
       }
@@ -2155,8 +2185,319 @@
     });
     var list = $('#adminList');
     if (list) list.addEventListener('click', function (e) {
+      var nbtn = e.target.closest('[data-nact]');
+      if (nbtn) { adminNotifyAction(nbtn); return; }
       var btn = e.target.closest('[data-save]'); if (!btn) return;
       adminSaveCard(btn);
+    });
+  }
+
+  /* =====================================================================
+     v4 알림·관리자 탭 (알림관리자 · 최대 10명)
+     ---------------------------------------------------------------------
+     · admin_notify_list / admin_notify_save / admin_notify_delete / admin_notify_test
+     · 채널: 이메일 즉시 + 무료 푸시(ntfy) + 카카오톡 알림(연동 대기)
+     ===================================================================== */
+  function adminNotifyLoad() {
+    if (!ADMIN.pin || ADMIN.notifyBusy) return;
+    ADMIN.notifyBusy = true;
+    adminPost({ type: 'admin_notify_list', pin: ADMIN.pin }).then(function (res) {
+      ADMIN.notifyBusy = false;
+      if (!ADMIN.pin) return;
+      if (res && res.ok === true) {
+        ADMIN.notify = res;
+      } else if (adminIsAuthError(res)) {
+        ADMIN.pin = null; ADMIN.data = null;
+        adminShowLock(adminErrorText(res));
+        return;
+      } else {
+        ADMIN.notify = { ok: false, error: (res && res.error) || 'ERROR', message: (res && res.message) || '' };
+      }
+      if (ADMIN.tab === 'notify') adminRenderList();
+      adminRenderSummary();
+    });
+  }
+
+  function adminNotifyEventsOf(a) {
+    var s = String((a && a.events) || '전체');
+    return s === '전체' ? ['전체'] : s.split(',');
+  }
+
+  function adminNotifyItemHTML(a) {
+    var isPrimary = (a.no === 1) || String(a.role || '').indexOf('대표') >= 0;
+    var on = a.active === 'Y';
+    var topic = a.ntfyTopic ? esc(a.ntfyTopic) : '미설정';
+    var delRow = '';
+    if (ADMIN.notifyDelNo === a.no && !isPrimary) {
+      delRow = '<div class="anotify-confirm"><span>「' + esc(a.name) + '」 관리자를 삭제할까요?</span>' +
+        '<button type="button" class="btn btn-primary btn-sm" data-nact="delok" data-no="' + a.no + '">삭제 확인</button>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-nact="delcancel">취소</button></div>';
+    }
+    return '<article class="anotify-item' + (isPrimary ? ' is-primary' : '') + (on ? '' : ' is-off') + '" data-no="' + a.no + '">' +
+      '<div class="anotify-item-top">' +
+        '<div>' +
+          '<div class="anotify-tags"><span class="tag ' + (isPrimary ? 'amber' : 'green') + '">' + esc(a.role || '관리자') + '</span></div>' +
+          '<h3 class="anotify-name">' + esc(a.name || '(이름 없음)') + '</h3>' +
+          '<p class="anotify-sub">' + esc(a.phone || '') + (a.email ? ' · ' + esc(a.email) : '') + '</p>' +
+        '</div>' +
+        '<span class="st-pill ' + (on ? 'ok' : 'hold') + '">' + (on ? '알림 켜짐' : '알림 꺼짐') + '</span>' +
+      '</div>' +
+      '<dl class="anotify-meta">' +
+        '<dt>알림채널</dt><dd>' + esc(a.channels || '이메일+푸시') + '</dd>' +
+        '<dt>ntfy 토픽</dt><dd>' + topic + '</dd>' +
+        '<dt>수신항목</dt><dd>' + esc(a.events || '전체') + '</dd>' +
+        (a.note ? '<dt>비고</dt><dd>' + esc(a.note) + '</dd>' : '') +
+      '</dl>' +
+      '<div class="anotify-actions">' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-nact="toggle" data-no="' + a.no + '">' + (on ? '알림 끄기' : '알림 켜기') + '</button>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-nact="edit" data-no="' + a.no + '">수정</button>' +
+        (isPrimary ? '' : '<button type="button" class="btn btn-ghost btn-sm" data-nact="del" data-no="' + a.no + '">삭제</button>') +
+      '</div>' +
+      delRow +
+    '</article>';
+  }
+
+  function adminNotifyFormHTML(n) {
+    var edit = null;
+    if (ADMIN.notifyEditNo > 0) {
+      for (var i = 0; i < n.admins.length; i++) if (n.admins[i].no === ADMIN.notifyEditNo) edit = n.admins[i];
+    }
+    var e = edit || { name: '', phone: '', email: '', ntfyTopic: '', channels: '이메일+푸시', events: '전체', active: 'Y', note: '' };
+    if (ADMIN.notifyDraft) e = ADMIN.notifyDraft;
+    var evs = adminNotifyEventsOf(e);
+    var allOn = evs.indexOf('전체') >= 0;
+    var opts = n.events || ['가입신청', 'CMS신청', '상담문의', '상태변경'];
+    var evHTML = '<label class="' + (allOn ? 'is-on' : '') + '"><input type="checkbox" data-nf="ev" value="전체"' + (allOn ? ' checked' : '') + '>전체</label>' +
+      opts.map(function (o) {
+        var ck = !allOn && evs.indexOf(o) >= 0;
+        return '<label class="' + (ck ? 'is-on' : '') + '"><input type="checkbox" data-nf="ev" value="' + esc(o) + '"' + (ck ? ' checked' : '') + '>' + esc(o) + '</label>';
+      }).join('');
+    var chEmail = String(e.channels || '').indexOf('이메일') >= 0;
+    var chPush = String(e.channels || '').indexOf('푸시') >= 0;
+    var chHTML = '<label class="' + (chEmail ? 'is-on' : '') + '"><input type="checkbox" data-nf="ch" value="이메일"' + (chEmail ? ' checked' : '') + '>이메일</label>' +
+      '<label class="' + (chPush ? 'is-on' : '') + '"><input type="checkbox" data-nf="ch" value="푸시"' + (chPush ? ' checked' : '') + '>푸시(ntfy)</label>';
+    var isEdit = ADMIN.notifyEditNo > 0;
+    return '<div class="anotify-form" id="notifyForm">' +
+      '<h3>' + (isEdit ? '관리자 수정' : '관리자 추가') + '</h3>' +
+      '<div class="anotify-row">' +
+        '<div class="anotify-field"><label for="nfName">이름 *</label><input class="input" id="nfName" data-nf="name" type="text" maxlength="30" autocomplete="off" value="' + esc(e.name || '') + '" placeholder="예: 김알림"></div>' +
+        '<div class="anotify-field"><label for="nfPhone">휴대폰번호 *</label><input class="input" id="nfPhone" data-nf="phone" type="tel" inputmode="tel" maxlength="20" autocomplete="off" value="' + esc(e.phone || '') + '" placeholder="010-1234-5678"></div>' +
+      '</div>' +
+      '<div class="anotify-field"><label for="nfEmail">이메일</label><input class="input" id="nfEmail" data-nf="email" type="email" inputmode="email" maxlength="80" autocomplete="off" value="' + esc(e.email || '') + '" placeholder="name@example.com"></div>' +
+      '<div class="anotify-field"><label for="nfTopic">ntfy 푸시 토픽 (무료)</label><input class="input" id="nfTopic" data-nf="topic" type="text" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(e.ntfyTopic || '') + '" placeholder="예: mabeul-coop-7k3q">' +
+        '<p class="hint">휴대폰 ntfy 앱에서 같은 토픽 이름을 구독하면 무료 푸시가 옵니다. 영문·숫자·-·_ 만. <button type="button" class="btn btn-ghost btn-sm" data-nact="topicgen">토픽 이름 만들기</button></p></div>' +
+      '<div class="anotify-field"><label>받는 방법</label><div class="anotify-checks">' + chHTML + '</div></div>' +
+      '<div class="anotify-field"><label>수신항목</label><div class="anotify-checks">' + evHTML + '</div></div>' +
+      '<label class="anotify-switch"><input type="checkbox" data-nf="active"' + (e.active === 'Y' ? ' checked' : '') + '> 알림 받기 (활성)</label>' +
+      '<div class="anotify-field"><label for="nfNote">비고 (선택)</label><input class="input" id="nfNote" data-nf="note" type="text" maxlength="300" autocomplete="off" value="' + esc(e.note || '') + '" placeholder="예: 운영팀"></div>' +
+      '<div class="anotify-form-actions"><button type="button" class="btn btn-primary btn-sm" data-nact="save">' + (isEdit ? '수정 저장' : '추가 저장') + '</button>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-nact="cancel">취소</button></div>' +
+    '</div>';
+  }
+
+  function adminNotifyTestHTML() {
+    var t = ADMIN.notifyTest;
+    if (!t) return '';
+    if (t.ok !== true) return '<p class="anotify-msg is-error" id="notifyTestResult">' + esc(adminErrorText(t)) + '</p>';
+    var rs = t.results || [];
+    var rows = rs.map(function (r) {
+      var bits = [];
+      if (r.email && r.email.sent) bits.push('이메일 ✓');
+      else if (r.email && r.email.skipped) bits.push('이메일 –');
+      else bits.push('이메일 ✗');
+      if (r.push && r.push.sent) bits.push('푸시 ✓');
+      else if (r.push && r.push.skipped) bits.push('푸시 –');
+      else if (r.push && r.push.error === 'ntfy 토픽 미설정') bits.push('푸시(토픽 없음)');
+      else bits.push('푸시 ✗');
+      if (r.kakao) bits.push(r.kakao.sent ? '카카오톡 ✓' : '카카오톡(연동 대기)');
+      return '<div class="tr"><b>' + esc(r.name || ('#' + r.no)) + '</b><span>' + esc(bits.join(' · ')) + '</span></div>';
+    }).join('');
+    var d = t.delivered || {};
+    return '<div class="anotify-test" id="notifyTestResult"><div class="tr"><b>테스트 알림 결과</b><span>' + (t.tested || 0) + '명 · 이메일 ' + (d.email || 0) + ' · 푸시 ' + (d.push || 0) + ' · 카카오톡 ' + (d.kakao || 0) + '</span></div>' + rows + '</div>';
+  }
+
+  function adminNotifyHTML() {
+    var n = ADMIN.notify;
+    if (!n) return '<div class="admin-empty">알림 관리자 정보를 불러오는 중입니다…</div>';
+    if (n.ok !== true) {
+      if (n.error === 'UNKNOWN_TYPE') {
+        return '<div class="admin-empty">알림·관리자 기능은 Apps Script를 <b>Code_v4.txt</b>로 새 버전 배포한 뒤부터 쓸 수 있습니다.<br>아직 배포 전이라면 지금은 보이지 않습니다.</div>';
+      }
+      return '<div class="admin-empty">' + esc(adminErrorText(n)) + '</div>';
+    }
+    var admins = n.admins || [];
+    var count = admins.length, max = n.maxAdmins || 10;
+    var activeCount = n.activeCount != null ? n.activeCount : admins.filter(function (a) { return a.active === 'Y'; }).length;
+    var h = [];
+    h.push('<div class="anotify">');
+    h.push('<div class="anotify-card anotify-top">' +
+      '<div class="anotify-head">' +
+        '<div><p class="anotify-kicker">알림 관리자</p><p class="anotify-count"><b id="notifyCount">' + count + '</b>/' + max + '명<span>활성 ' + activeCount + '명</span></p></div>' +
+        '<button type="button" class="btn btn-primary btn-sm" data-nact="new"' + (count >= max || ADMIN.notifyFormOpen ? ' disabled' : '') + '>+ 관리자 추가</button>' +
+      '</div>' +
+      '<p class="anotify-channels">' + esc(n.channelsText || '이메일 즉시 + 무료 푸시(ntfy) + 카카오톡 알림(연동 대기)') + '</p>' +
+      '<p class="anotify-kakao">카카오톡 알림 상태: ' + esc(n.kakaoStatus || 'API 미설정(이메일·푸시로 발송됨)') + '</p>' +
+    '</div>');
+    if (count >= max) {
+      h.push('<p class="anotify-msg">관리자는 최대 ' + max + '명까지 등록할 수 있습니다. 새로 추가하려면 기존 관리자를 삭제해 주세요.</p>');
+    }
+    if (ADMIN.notifyMsg) {
+      h.push('<p class="anotify-msg ' + (ADMIN.notifyMsg.cls || '') + '" id="notifyMsg" role="status">' + esc(ADMIN.notifyMsg.text) + '</p>');
+    }
+    for (var i = 0; i < admins.length; i++) h.push(adminNotifyItemHTML(admins[i]));
+    if (ADMIN.notifyFormOpen) h.push(adminNotifyFormHTML(n));
+    else h.push('<button type="button" class="btn btn-ghost btn-block" data-nact="new"' + (count >= max ? ' disabled' : '') + '>+ 관리자 추가 (최대 ' + max + '명)</button>');
+    h.push('<div class="anotify-card">' +
+      '<button type="button" class="btn btn-forest btn-block" data-nact="test"' + (ADMIN.notifyBusy ? ' disabled' : '') + '>테스트 알림 보내기</button>' +
+      '<p class="hint">활성 상태인 관리자에게 지금 바로 이메일·푸시(·카카오톡) 테스트 알림을 보내고 결과를 알려 줍니다.</p>' +
+      adminNotifyTestHTML() +
+    '</div>');
+    h.push('<div class="anotify-guide">' +
+      '<h3>즉시 폰 알림 이렇게 옵니다</h3>' +
+      '<ul>' +
+        '<li><b>이메일 즉시</b> — 등록한 이메일로 새 가입신청·CMS신청·상담문의·상태변경을 바로 보냅니다.</li>' +
+        '<li><b>무료 푸시(ntfy)</b> — 휴대폰에 ntfy 앱을 설치하고 <code>ntfy토픽</code>과 같은 이름을 구독하면 무료로 휴대폰 알림이 옵니다.</li>' +
+        '<li><b>카카오톡 알림(연동 대기)</b> — 대표 본인은 무료 「카카오톡 나에게 보내기」 연동 시 카카오톡으로도 받고, 최대 10명 대상 「카카오 알림톡」은 대행사 API 연동 후 활성됩니다.</li>' +
+      '</ul>' +
+      '<p class="anotify-guide-note">현재 카카오톡 상태: ' + esc(n.kakaoStatus || 'API 미설정(이메일·푸시로 발송됨)') + '</p>' +
+    '</div>');
+    h.push('</div>');
+    return h.join('');
+  }
+
+  function focusNotifyForm() {
+    var f = $('#notifyForm'); if (!f) return;
+    try { f.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+    var first = f.querySelector('[data-nf="name"]');
+    if (first) { try { first.focus(); } catch (e2) {} }
+  }
+
+  function adminNotifyAction(btn) {
+    if (!ADMIN.pin) return;
+    var act = btn.getAttribute('data-nact');
+    var no = Number(btn.getAttribute('data-no') || 0);
+    if (act === 'new') {
+      var max = (ADMIN.notify && ADMIN.notify.maxAdmins) || 10;
+      if (ADMIN.notify && (ADMIN.notify.admins || []).length >= max) { toast('관리자는 최대 ' + max + '명까지 등록할 수 있어요.'); return; }
+      ADMIN.notifyEditNo = 0; ADMIN.notifyFormOpen = true; ADMIN.notifyMsg = null; ADMIN.notifyDelNo = 0; ADMIN.notifyDraft = null;
+      adminRenderList(); focusNotifyForm(); return;
+    }
+    if (act === 'edit') {
+      ADMIN.notifyEditNo = no; ADMIN.notifyFormOpen = true; ADMIN.notifyMsg = null; ADMIN.notifyDelNo = 0; ADMIN.notifyDraft = null;
+      adminRenderList(); focusNotifyForm(); return;
+    }
+    if (act === 'cancel') { ADMIN.notifyFormOpen = false; ADMIN.notifyEditNo = 0; ADMIN.notifyMsg = null; ADMIN.notifyDraft = null; adminRenderList(); return; }
+    if (act === 'topicgen') {
+      var el = $('#nfTopic');
+      if (el) {
+        var chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+        var r = '';
+        for (var i = 0; i < 6; i++) r += chars.charAt(Math.floor(Math.random() * chars.length));
+        el.value = 'mabeul-coop-' + r;
+        try { el.focus(); } catch (e) {}
+      }
+      return;
+    }
+    if (act === 'del') { ADMIN.notifyDelNo = no; ADMIN.notifyMsg = null; adminRenderList(); return; }
+    if (act === 'delcancel') { ADMIN.notifyDelNo = 0; adminRenderList(); return; }
+    if (act === 'delok') { adminNotifyDelete(no); return; }
+    if (act === 'toggle') { adminNotifyToggle(no); return; }
+    if (act === 'save') { adminNotifySave(); return; }
+    if (act === 'test') { adminNotifyTest(); return; }
+  }
+
+  function adminNotifySave() {
+    if (!ADMIN.pin || ADMIN.notifyBusy) return;
+    var f = $('#notifyForm'); if (!f) return;
+    function val(k) { var el = f.querySelector('[data-nf="' + k + '"]'); return el ? String(el.value || '').trim() : ''; }
+    var name = val('name'), phone = val('phone'), email = val('email'), topic = val('topic'), note = val('note');
+    if (!name) { toast('관리자 이름을 입력해 주세요.'); var n1 = f.querySelector('[data-nf="name"]'); if (n1) n1.focus(); return; }
+    if (digits(phone).length < 9) { toast('휴대폰번호를 입력해 주세요.'); var p1 = f.querySelector('[data-nf="phone"]'); if (p1) p1.focus(); return; }
+    var chs = $$('input[data-nf="ch"]:checked', f).map(function (x) { return x.value; });
+    if (!chs.length) chs = ['이메일'];
+    var evs = $$('input[data-nf="ev"]:checked', f).map(function (x) { return x.value; });
+    if (!evs.length) evs = ['전체'];
+    var activeEl = f.querySelector('[data-nf="active"]');
+    var active = (activeEl && activeEl.checked) ? 'Y' : 'N';
+    var payload = { type: 'admin_notify_save', pin: ADMIN.pin, name: name, phone: phone, email: email, ntfyTopic: topic, channels: chs, events: evs, active: active, note: note };
+    if (ADMIN.notifyEditNo > 0) payload.no = ADMIN.notifyEditNo;
+    ADMIN.notifyDraft = { name: name, phone: phone, email: email, ntfyTopic: topic, channels: chs.indexOf('이메일') >= 0 && chs.indexOf('푸시') >= 0 ? '이메일+푸시' : (chs.indexOf('푸시') >= 0 ? '푸시' : '이메일'), events: (evs.indexOf('전체') >= 0 ? '전체' : evs.join(',')), active: active, note: note };
+    ADMIN.notifyBusy = true;
+    adminPost(payload).then(function (res) {
+      ADMIN.notifyBusy = false;
+      if (!ADMIN.pin) return;
+      if (res && res.ok === true) {
+        ADMIN.notify = Object.assign({}, ADMIN.notify || {}, res, { ok: true });
+        ADMIN.notifyFormOpen = false; ADMIN.notifyEditNo = 0; ADMIN.notifyDraft = null;
+        ADMIN.notifyMsg = { text: (res.created ? '관리자를 추가했어요.' : '관리자 정보를 저장했어요.') + (res.warning ? ' ' + res.warning : ''), cls: res.warning ? '' : 'is-ok' };
+        adminRenderList(); adminRenderSummary(); toast('저장했어요.');
+        return;
+      }
+      if (adminIsAuthError(res)) { ADMIN.pin = null; ADMIN.data = null; adminShowLock(adminErrorText(res)); return; }
+      ADMIN.notifyMsg = { text: adminErrorText(res), cls: 'is-error' };
+      adminRenderList();
+    });
+  }
+
+  function adminNotifyToggle(no) {
+    if (!ADMIN.pin || ADMIN.notifyBusy) return;
+    var a = null, list = (ADMIN.notify && ADMIN.notify.admins) || [];
+    for (var i = 0; i < list.length; i++) if (list[i].no === no) a = list[i];
+    if (!a) return;
+    var payload = { type: 'admin_notify_save', pin: ADMIN.pin, no: a.no, name: a.name, phone: a.phone, email: a.email, ntfyTopic: a.ntfyTopic, channels: a.channels, events: a.events, active: a.active === 'Y' ? 'N' : 'Y', note: a.note };
+    ADMIN.notifyBusy = true;
+    adminPost(payload).then(function (res) {
+      ADMIN.notifyBusy = false;
+      if (!ADMIN.pin) return;
+      if (res && res.ok === true) {
+        ADMIN.notify = Object.assign({}, ADMIN.notify || {}, res, { ok: true });
+        var nowOn = res.admin && res.admin.active === 'Y';
+        ADMIN.notifyMsg = { text: res.warning ? res.warning : ((a.name || '관리자') + ' 님 알림을 ' + (nowOn ? '켰어요.' : '껐어요.')), cls: res.warning ? '' : 'is-ok' };
+        adminRenderList(); adminRenderSummary();
+        return;
+      }
+      if (adminIsAuthError(res)) { ADMIN.pin = null; ADMIN.data = null; adminShowLock(adminErrorText(res)); return; }
+      ADMIN.notifyMsg = { text: adminErrorText(res), cls: 'is-error' };
+      adminRenderList();
+    });
+  }
+
+  function adminNotifyDelete(no) {
+    if (!ADMIN.pin || ADMIN.notifyBusy) return;
+    ADMIN.notifyBusy = true;
+    adminPost({ type: 'admin_notify_delete', pin: ADMIN.pin, no: no }).then(function (res) {
+      ADMIN.notifyBusy = false;
+      if (!ADMIN.pin) return;
+      ADMIN.notifyDelNo = 0;
+      if (res && res.ok === true) {
+        ADMIN.notify = Object.assign({}, ADMIN.notify || {}, res, { ok: true });
+        ADMIN.notifyMsg = { text: '관리자(순번 ' + res.deletedNo + ')를 삭제했어요.', cls: 'is-ok' };
+        adminRenderList(); adminRenderSummary(); toast('삭제했어요.');
+        return;
+      }
+      if (adminIsAuthError(res)) { ADMIN.pin = null; ADMIN.data = null; adminShowLock(adminErrorText(res)); return; }
+      ADMIN.notifyMsg = { text: adminErrorText(res), cls: 'is-error' };
+      adminRenderList();
+    });
+  }
+
+  function adminNotifyTest() {
+    if (!ADMIN.pin || ADMIN.notifyBusy) return;
+    ADMIN.notifyBusy = true;
+    ADMIN.notifyTest = null;
+    adminPost({ type: 'admin_notify_test', pin: ADMIN.pin }).then(function (res) {
+      ADMIN.notifyBusy = false;
+      if (!ADMIN.pin) return;
+      if (res && res.ok === true) {
+        ADMIN.notifyTest = res;
+        if (res.kakaoStatus && ADMIN.notify) ADMIN.notify.kakaoStatus = res.kakaoStatus;
+        adminRenderList();
+        toast('테스트 알림을 보냈어요.');
+        return;
+      }
+      if (adminIsAuthError(res)) { ADMIN.pin = null; ADMIN.data = null; adminShowLock(adminErrorText(res)); return; }
+      ADMIN.notifyTest = res || { ok: false };
+      adminRenderList();
     });
   }
 

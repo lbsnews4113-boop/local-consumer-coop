@@ -815,7 +815,7 @@
   <div class="wrap page-head admin-head">
     <p class="eyebrow">Admin</p>
     <h1 class="page-title">관리자 모드</h1>
-    <p class="page-lede">가입신청·CMS신청·상담문의 명부를 확인하고 입금·승인·처리 상태를 관리합니다.</p>
+    <p class="page-lede">가입신청·CMS신청·상담문의 명부와 상태를 관리하고, 알림 받을 관리자(최대 10명)를 설정합니다.</p>
   </div>
 
   <div class="wrap admin-wrap">
@@ -848,10 +848,11 @@
       <div class="admin-summary" id="adminSummary" aria-label="신청 요약"></div>
 
       <div class="admin-tools">
-        <div class="seg small admin-tabs" id="adminTabs" role="tablist" aria-label="신청 종류">
+        <div class="seg small admin-tabs is-four" id="adminTabs" role="tablist" aria-label="신청 종류">
           <button type="button" role="tab" data-atab="join" class="is-on" aria-selected="true">가입신청 <b id="adminCntJoin">0</b></button>
           <button type="button" role="tab" data-atab="cms" aria-selected="false">CMS신청 <b id="adminCntCms">0</b></button>
           <button type="button" role="tab" data-atab="consult" aria-selected="false">상담문의 <b id="adminCntConsult">0</b></button>
+          <button type="button" role="tab" data-atab="notify" aria-selected="false">🔔 알림·관리자 <b id="adminCntNotify">–</b></button>
         </div>
         <div class="admin-actions">
           <button type="button" class="btn btn-ghost btn-sm" id="adminRefresh">새로고침</button>
