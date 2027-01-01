@@ -1202,14 +1202,14 @@
   function renderDoc(key) {
     var d = D[key];
     if (key === 'jeonggwan') {
-      $('#zgFull').innerHTML = '<p class="doc-note">2026. 12. 27. 확정본 전문입니다. 창립총회 전 확정할 항목은 [확인 필요]·[기재 필요]로 표시되어 있으며, 원문의 내부 검토 주석(확정 전 확인 필요 부록)은 뺐습니다.</p>' + chaptersHTML(d);
+      $('#zgFull').innerHTML = '<p class="doc-note">2027. 1. 1. 확정본 v2 전문입니다. 감사 2인 체제·자기감사 배제(제35조의2), 지역 모임(지부)과 대의원총회의 분리(제8조의2), 매월 배당·모집수당 금지(제26조의2)를 반영했으며, 창립총회 전 확정할 항목은 [확인 필요]·[기재 필요]로 표시되어 있습니다. 끝의 부록(v2 개정 요약·확정 전 확인 사항)도 함께 담았습니다.</p>' + chaptersHTML(d);
       rendered.jeonggwan = true; return;
     }
     var el = document.getElementById('doc-' + key);
     var html = '<div class="doc-head"><div><h2 class="doc-title">' + esc(d.title) + '</h2><p class="doc-sub">' + esc(d.sub) + '</p></div></div>';
     if (key === 'gyuyak') {
       html += '<p class="doc-note">' + esc(d.preamble) + '</p>';
-      html += accHTML('규약·규정 10편 한눈에 보기', tableHTML(d.toc), false);
+      html += accHTML('규약·규정 12편 한눈에 보기', tableHTML(d.toc), false);
       html += chaptersHTML(d);
     } else {
       html += '<p class="doc-note">' + (key === 'privacy'
@@ -1238,9 +1238,12 @@
     { t: '조합원의 권리와 의무 — 1인 1표', d: '의결권·선거권, 사업 이용, 잉여금 배당, 회계자료 열람. 출자좌수와 관계없이 1개의 의결권과 선거권을 가집니다. 출자금·가입비 납입과 정관·규약 준수는 의무입니다.', tags: ['jeonggwan:제12조', 'jeonggwan:제13조'] },
     { t: '탈퇴·제명과 지분 환급', d: '30일 전 예고 후 탈퇴. 탈퇴·제명된 조합원은 다음 회계연도부터 납입출자금을 한도로 지분 환급을 청구할 수 있고, 청구권은 2년간 행사하지 않으면 소멸합니다.', tags: ['jeonggwan:제14조', 'jeonggwan:제15조', 'jeonggwan:제16조'] },
     { t: '평생 가입비와 출자금', d: '평생 가입비 10,000원(1회, 출자금 아님·반환 없음). 출자금은 1좌 100,000원, 1좌 이상 출자, 1인의 출자좌수는 총 출자좌수의 30%를 넘을 수 없습니다.', tags: ['jeonggwan:제17조의2', 'jeonggwan:제18조', 'jeonggwan:제19조', 'jeonggwan:제20조'] },
-    { t: '잉여금 배분 — 40 · 30 · 30', d: '처분대상 잉여금을 조합원 배당 40%, 운영 투자·예치 30%(법정적립금 우선), 운영자금 30%로 나눕니다. 배당 중 이용실적 배당은 50% 이상입니다.', tags: ['jeonggwan:제24조', 'jeonggwan:제26조'] },
-    { t: '총회와 대의원', d: '총회는 최고 의결기관. 조합원 200명 초과 시 대의원총회. 대의원 임기 2년, 후보는 후보 등록일 현재 3좌(300,000원) 이상 납입한 조합원입니다.', tags: ['jeonggwan:제28조', 'jeonggwan:제31조', 'jeonggwan:제32조'] },
-    { t: '전국 대표단과 임원', d: '전국 대표단은 200명 이내(의결권 없는 자문·확산 조직). 이사장을 포함한 이사 7~15명, 감사 1~2명, 임기는 4년입니다.', tags: ['jeonggwan:제33조', 'jeonggwan:제34조'] },
+    { t: '잉여금 배분 — 40 · 30 · 30', d: '처분대상 잉여금을 조합원 배당 40%, 운영 투자·예치 30%(법정적립금 우선), 운영자금 30%로 나눕니다. 배당은 연 1회 결산 후 손실금 보전·법정적립금 적립 뒤에만 하며, 배당 중 이용실적 배당은 50% 이상입니다.', tags: ['jeonggwan:제24조', 'jeonggwan:제26조'] },
+    { t: '총회와 대의원', d: '총회는 최고 의결기관. 조합원 200명 초과 시 대의원총회. 대의원총회는 조합원 중 선출되는 독립 의결기구이며, 대의원 임기 2년, 후보는 후보 등록일 현재 3좌(300,000원) 이상 납입한 조합원입니다.', tags: ['jeonggwan:제28조', 'jeonggwan:제31조', 'jeonggwan:제32조'] },
+    { t: '전국 대표단과 임원 — 감사 2인 체제', d: '전국 대표단은 200명 이내(의결권 없는 자문·확산 조직). 이사장을 포함한 이사 7~15명, 감사 2명(이범석 감사 + 공동 감사 1명), 임기는 4년입니다.', tags: ['jeonggwan:제33조', 'jeonggwan:제34조', 'jeonggwan:제35조의2'] },
+    { t: '감사 2인 체제 — 자기감사 배제', d: '감사는 이범석 감사와 공동 감사 1명의 2인 체제입니다. 감사가 조합과 외주 용역계약을 맺으면 이사회 사전 의결·본인 심의 배제, 자기감사 전면 제척, 다른 공동 감사의 감사·검수 전담, 정기총회 별도 항목 보고를 거칩니다.', tags: ['jeonggwan:제35조의2'] },
+    { t: '지역 모임(지부)과 대의원총회의 분리', d: '지역 모임(지부)·커뮤니티 리더는 의결권·지휘권·인사권이 없는 수평적 커뮤니티입니다. 대의원총회·대의원은 조합원 중 선출되는 독립 의결기구로서 지역 모임의 하위 단계가 아니며, 수직 3단계 편성·표방은 금지됩니다.', tags: ['jeonggwan:제8조의2', 'jeonggwan:제31조'] },
+    { t: '매월 배당·모집수당 금지', d: '매월 배당·활동배당·장려금·캐시백과, 하위 모집 인원·CMS 회비 납부액·단계별 실적·추천인 수에 연동한 수당을 일체 지급하지 않습니다. 배당은 연 1회 결산 후 법정적립금을 적립한 뒤에만 하고, 50% 이상을 사업 이용실적 배당으로 합니다.', tags: ['jeonggwan:제26조의2', 'jeonggwan:제26조'] },
     { t: '정관 변경과 규약', d: '정관 변경은 총회 의결 후 관할 행정청(서울특별시 동작구청장)에 신고해야 효력이 생깁니다. 규약은 총회, 세부 규정은 이사회 의결로 정합니다.', tags: ['jeonggwan:제42조', 'jeonggwan:제43조'] }
   ];
   function renderZgCore() {
@@ -1369,7 +1372,7 @@
             INDEX.push({ doc: key, docLabel: d.label, ch: ch.t, title: a.t, text: plainBlocks(a.b), ci: ci, ai: ai, isArt: true });
           });
         } else {
-          INDEX.push({ doc: key, docLabel: d.label, ch: '', title: ch.t, text: plainBlocks(ch.b), ci: ci, ai: -1, isArt: false });
+          INDEX.push({ doc: key, docLabel: d.label, ch: '', title: ch.t, text: plainBlocks(ch.b || ch.pre || []), ci: ci, ai: -1, isArt: false });
         }
       });
     });
