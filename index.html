@@ -177,8 +177,21 @@
         </article>
       </div>
       <p class="pos-note">세 가지 지위는 금액의 크기가 아니라 역할의 차이입니다. 조합원은 출자와 의결로, 회원사는 사업 협력으로, 후원사·동행파트너는 기부와 캠페인으로 함께합니다.</p>
-      <p class="pos-foot">* 후원사·동행파트너의 참여 금액과 예우 항목은 아직 정해진 바가 없어 ‘개별 협의’로 표시합니다. 1단계 앱에서는 후원·협력 신청을 따로 받지 않으며, 사무국과 법인통장이 준비되면 상담 창구를 안내합니다.</p>
+      <p class="pos-foot">* 후원사·동행파트너의 참여 금액과 예우 항목은 아직 정해진 바가 없어 ‘개별 협의’로 표시합니다. 1단계 앱에서는 후원·협력 신청서를 따로 받지 않으며, 궁금한 점은 아래 <b>상담 문의</b>로 남겨 주시면 확인 후 연락드립니다.</p>
       <p class="pos-foot">※ 조합원에게는 평생 가입비(1회)와 출자금에 더해, 매달 이어지는 월 회비(10,000원 이상)로 상품·혜택을 함께 받는 월 회비 팬덤을 지향합니다. 월 회비 제도와 세부 기준은 창립총회·이사회 심의를 거쳐 정관·규약에 최종 반영 예정입니다.</p>
+
+      <!-- 후원사 · 동행파트너 상담 문의 (v3) -->
+      <div class="consult-cta" id="consultCta">
+        <div class="consult-cta-copy">
+          <p class="consult-cta-kicker">Sponsor · Partner</p>
+          <h3 class="consult-cta-title">후원사 · 동행파트너 상담</h3>
+          <p class="consult-cta-desc">후원·동행파트너 참여, 기업 제휴, 행사 협력 등 궁금한 점을 남겨 주시면 확인 후 연락드립니다.</p>
+        </div>
+        <button type="button" class="btn btn-consult btn-lg" id="openConsult">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.4 7.5L3.5 20.5l1.5-5.1A8.5 8.5 0 1 1 20.5 11.5z"/><path d="M8.5 11.5h7M8.5 8.5h4.5"/></svg>
+          <span>상담 문의</span>
+        </button>
+      </div>
     </div>
   </section>
 
@@ -802,7 +815,7 @@
   <div class="wrap page-head admin-head">
     <p class="eyebrow">Admin</p>
     <h1 class="page-title">관리자 모드</h1>
-    <p class="page-lede">가입신청·CMS신청 명부를 확인하고 입금·승인 상태를 관리합니다.</p>
+    <p class="page-lede">가입신청·CMS신청·상담문의 명부를 확인하고 입금·승인·처리 상태를 관리합니다.</p>
   </div>
 
   <div class="wrap admin-wrap">
@@ -838,6 +851,7 @@
         <div class="seg small admin-tabs" id="adminTabs" role="tablist" aria-label="신청 종류">
           <button type="button" role="tab" data-atab="join" class="is-on" aria-selected="true">가입신청 <b id="adminCntJoin">0</b></button>
           <button type="button" role="tab" data-atab="cms" aria-selected="false">CMS신청 <b id="adminCntCms">0</b></button>
+          <button type="button" role="tab" data-atab="consult" aria-selected="false">상담문의 <b id="adminCntConsult">0</b></button>
         </div>
         <div class="admin-actions">
           <button type="button" class="btn btn-ghost btn-sm" id="adminRefresh">새로고침</button>

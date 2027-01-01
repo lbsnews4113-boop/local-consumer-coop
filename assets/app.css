@@ -756,3 +756,55 @@ body.modal-open #toast.show{transform:translate(-50%, 0);}
   html[data-wide] .admin-actions{grid-template-columns:auto auto;}
   html[data-wide] .admin-actions .btn{width:auto;}
 }
+
+/* ============================================================
+   후원사 · 동행파트너 상담 문의 (v3)
+   ============================================================ */
+.btn-consult{
+  background:linear-gradient(180deg,#E6C481 0%,#CB9C4E 100%);
+  color:#1A3320; border-color:#9A7333; font-weight:800; letter-spacing:-.01em;
+  box-shadow:0 8px 20px rgba(20,30,18,.24);
+}
+.btn-consult:active{background:#B98B3F;}
+.btn-consult svg{width:20px; height:20px; flex:none;}
+
+.consult-cta{
+  display:flex; flex-direction:column; gap:14px; margin:20px 0 4px; padding:22px 18px 18px;
+  border-radius:24px; border:1px solid rgba(154,115,51,.65);
+  background:radial-gradient(120% 130% at 100% 0%, rgba(154,115,51,.34), transparent 58%), linear-gradient(160deg, var(--forest) 0%, var(--forest-2) 100%);
+  color:var(--forest-ink); box-shadow:var(--shadow-m);
+}
+.consult-cta-kicker{font-size:11.5px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; color:#D9B877; line-height:1.3;}
+.consult-cta-title{font-family:'Hahmlet', Georgia, serif; font-size:21.5px; font-weight:800; letter-spacing:-.02em; line-height:1.3; margin:6px 0 0; color:#F7EFE0;}
+.consult-cta-desc{font-size:14.3px; line-height:1.65; color:rgba(247,239,224,.88); margin:6px 0 0; word-break:keep-all;}
+.consult-cta .btn-consult{width:100%;}
+
+.consult-lead{font-size:14.6px; line-height:1.65; color:var(--ink-2); margin:0 0 16px; word-break:keep-all;}
+.consult-textarea{height:auto; min-height:136px; padding:13px 15px; line-height:1.6; resize:vertical; font-size:16px;}
+.consult .hint{margin:10px 2px 12px;}
+.consult .admin-msg{margin:0 0 12px;}
+.consult-done{background:var(--paper); border:1.5px solid var(--line); border-radius:20px; padding:16px 16px 14px; box-shadow:var(--shadow-s);}
+.consult-done-id{display:flex; flex-direction:column; gap:2px; margin:0 0 6px; padding:12px 14px; border-radius:14px; background:var(--forest); color:var(--forest-ink);}
+.consult-done-id span{font-size:11.5px; font-weight:700; letter-spacing:.12em; opacity:.82;}
+.consult-done-id b{font-family:'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; font-size:19px; font-weight:700; letter-spacing:.02em; color:#F2D9A0; word-break:break-all;}
+.consult-done .sum{margin-top:2px;}
+.consult-done .sum dd{word-break:break-word;}
+.consult-done-body{margin-top:12px; padding-top:11px; border-top:1px solid var(--line-2);}
+.consult-done-label{display:block; font-size:12.5px; font-weight:700; color:var(--ink-3); margin-bottom:4px;}
+.consult-done-body p{font-size:14.8px; line-height:1.7; color:var(--ink); white-space:pre-wrap; word-break:break-word; margin:0;}
+
+.acard-consult-q{margin-top:11px; padding:11px 13px; border-radius:14px; background:var(--paper-warm); border:1px solid var(--line-2);}
+.acard-consult-q span{display:block; font-size:12px; font-weight:700; color:var(--ink-3); margin-bottom:3px;}
+.acard-consult-q p{font-size:14.2px; line-height:1.65; color:var(--ink); white-space:pre-wrap; word-break:break-word; margin:0;}
+.admin-consult-sum{margin:2px 2px 0; font-size:13px; color:var(--ink-2); font-weight:600; line-height:1.5;}
+.admin-consult-sum b{color:var(--terra-d); font-weight:800;}
+
+@media (min-width: 880px){
+  html[data-wide] .consult-cta{flex-direction:row; align-items:center; justify-content:space-between; gap:26px; padding:24px 26px;}
+  html[data-wide] .consult-cta-copy{min-width:0; flex:1;}
+  html[data-wide] .consult-cta .btn-consult{flex:none; width:auto; min-width:210px;}
+}
+@media (max-width: 420px){
+  .admin-tabs button{font-size:13.2px; padding:0 4px;}
+  .admin-tabs b{margin-left:2px; min-width:18px; height:18px; font-size:11px;}
+}

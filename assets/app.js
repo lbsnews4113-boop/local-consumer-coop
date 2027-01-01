@@ -1499,6 +1499,241 @@
   }
 
   /* =====================================================================
+     후원사 · 동행파트너 상담 문의 (v3 · 구글 시트 ‘상담문의’ 탭)
+     ---------------------------------------------------------------------
+     · 홈의 ‘상담 문의’ 버튼을 누르면 모달(#consult)에서 문의자 구분(개인/법인(단체)),
+       성명(법인명), 연락처, 이메일(선택), 문의 내용을 받아
+       SHEET_ENDPOINT 로 type:'consult' 를 POST 합니다.
+     · 가입·CMS 신청과 달리 응답을 읽어(관리자 모드와 같은 방식) 접수번호 LC-C-… 를
+       보여 줍니다. 서버가 아직 v3(상담문의)로 배포되지 않았으면(UNKNOWN_TYPE)
+       접수되지 않았음을 정직하게 알리고, 입력한 내용은 그대로 두어 다시 보낼 수 있게 합니다.
+     ===================================================================== */
+  var CT = { kind: 'personal', busy: false, pendingId: null };
+
+  function consultKindLabel(k) { return k === 'corporate' ? '법인(단체)' : '개인'; }
+
+  function consultPost(payload) {
+    if (!sheetEnabled()) return Promise.resolve({ ok: false, error: 'NO_ENDPOINT' });
+    if (typeof fetch !== 'function') return Promise.resolve({ ok: false, error: 'NO_FETCH' });
+    try {
+      return fetch(String(SHEET_ENDPOINT || '').trim(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(payload)
+      }).then(function (res) {
+        if (!res) return { ok: false, error: 'BAD_RESPONSE' };
+        return res.text().then(function (txt) {
+          var obj = null;
+          try { obj = JSON.parse(txt); } catch (e) { obj = null; }
+          if (!obj || typeof obj !== 'object') return { ok: false, error: 'BAD_RESPONSE' };
+          return obj;
+        });
+      }).catch(function () {
+        return { ok: false, error: 'NETWORK' };
+      });
+    } catch (e) {
+      return Promise.resolve({ ok: false, error: 'NETWORK' });
+    }
+  }
+
+  function consultErrorText(res) {
+    var code = res && res.error;
+    if (code === 'UNKNOWN_TYPE') return '아직 상담 문의 접수 서버가 새 버전(상담문의)으로 준비되지 않아 문의가 접수되지 않았어요. 번거롭지만 잠시 후 다시 시도해 주세요.';
+    if (code === 'MISSING_NAME') return '성명(법인명)을 입력해 주세요.';
+    if (code === 'MISSING_PHONE') return '연락처를 정확히 입력해 주세요. 예: 010-1234-5678';
+    if (code === 'MISSING_CONTENT') return '문의 내용을 입력해 주세요.';
+    if (code === 'INVALID_EMAIL') return '이메일 형식이 올바르지 않아요. 예: name@example.com';
+    if (code === 'INVALID_BODY') return '문의 내용을 서버로 보내지 못했어요. 잠시 후 다시 시도해 주세요.';
+    if (code === 'NO_ENDPOINT') return '지금은 상담 문의 접수 창구가 열려 있지 않아요. 잠시 후 다시 시도해 주세요.';
+    if (code === 'NO_FETCH') return '이 화면에서는 서버에 연결할 수 없어요.';
+    if (code === 'NETWORK') return '서버에 연결하지 못해 문의를 보내지 못했어요. 인터넷 연결을 확인하시고, Pickle 앱 안이라면 브라우저에서 앱 주소(lbsnews4113-boop.github.io/local-consumer-coop)로 열어 다시 시도해 주세요.';
+    if (code === 'BAD_RESPONSE') return '서버 응답을 해석하지 못해 접수 여부를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.';
+    return (res && res.message) ? String(res.message) : '문의를 보내지 못했어요. 잠시 후 다시 시도해 주세요.';
+  }
+
+  function consultCopyText(rec) {
+    var L = [];
+    L.push('[로컬소비자협동조합 후원사·동행파트너 상담 문의]');
+    L.push('문의번호: ' + rec.id);
+    L.push('문의자 구분: ' + consultKindLabel(rec.kind));
+    L.push((rec.kind === 'corporate' ? '법인명(담당자명)' : '성명') + ': ' + rec.name);
+    L.push('연락처: ' + fmtPhone(rec.phone));
+    if (rec.email) L.push('이메일: ' + rec.email);
+    L.push('문의 내용:');
+    L.push(rec.content);
+    L.push('접수일시: ' + rec.dateTime);
+    return L.join('\n');
+  }
+
+  function consultFormHTML() {
+    return '<form id="consultForm" novalidate autocomplete="off">' +
+      '<div id="consult" class="consult">' +
+        '<p class="consult-lead">후원·동행파트너 참여, 기업 제휴, 행사 협력 등 궁금한 내용을 편하게 남겨 주세요. 확인 후 남겨 주신 연락처로 연락드립니다.</p>' +
+        '<div class="field">' +
+          '<span class="lbl" id="lbl-ct-kind">문의자 구분<span class="req">필수</span></span>' +
+          '<div class="seg small" id="ctKind" role="tablist" aria-labelledby="lbl-ct-kind">' +
+            '<button type="button" role="tab" data-ctype="personal" class="is-on" aria-selected="true">개인</button>' +
+            '<button type="button" role="tab" data-ctype="corporate" aria-selected="false">법인(단체)</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="field">' +
+          '<label for="ct-name" id="lbl-ct-name">성명<span class="req">필수</span></label>' +
+          '<input class="input" id="ct-name" name="name" autocomplete="name" placeholder="예: 홍길동" maxlength="60">' +
+          '<p class="err" id="err-ct-name" role="alert"></p>' +
+        '</div>' +
+        '<div class="field">' +
+          '<label for="ct-phone">연락처<span class="req">필수</span></label>' +
+          '<input class="input" id="ct-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="예: 010-1234-5678" maxlength="13">' +
+          '<p class="err" id="err-ct-phone" role="alert"></p>' +
+        '</div>' +
+        '<div class="field">' +
+          '<label for="ct-email">이메일<span class="opt">선택</span></label>' +
+          '<input class="input" id="ct-email" type="email" inputmode="email" autocomplete="email" placeholder="예: name@example.com" maxlength="120">' +
+          '<p class="err" id="err-ct-email" role="alert"></p>' +
+        '</div>' +
+        '<div class="field">' +
+          '<label for="ct-content">문의 내용<span class="req">필수</span></label>' +
+          '<textarea class="input consult-textarea" id="ct-content" rows="5" maxlength="1000" placeholder="후원·동행파트너 참여, 기업 제휴, 행사 협력 등 궁금한 내용을 편하게 남겨 주세요."></textarea>' +
+          '<p class="err" id="err-ct-content" role="alert"></p>' +
+        '</div>' +
+        '<p class="admin-msg is-error" id="consultMsg" role="alert" hidden></p>' +
+        '<p class="hint">남겨 주신 연락처와 이메일은 상담 답변 목적으로만 사용합니다.</p>' +
+        '<button type="submit" class="btn btn-consult btn-lg btn-block" id="consultSubmit">상담 문의 보내기</button>' +
+      '</div>' +
+    '</form>';
+  }
+
+  function setConsultKind(kind, root) {
+    CT.kind = (kind === 'corporate') ? 'corporate' : 'personal';
+    if (!root) return;
+    var seg = root.querySelector('#ctKind');
+    if (seg) $$('button[data-ctype]', seg).forEach(function (b) {
+      var on = b.dataset.ctype === CT.kind;
+      b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    var lbl = root.querySelector('#lbl-ct-name'), inp = root.querySelector('#ct-name');
+    if (lbl) lbl.innerHTML = (CT.kind === 'corporate' ? '법인명(담당자명)' : '성명') + '<span class="req">필수</span>';
+    if (inp) {
+      inp.placeholder = CT.kind === 'corporate' ? '예: 로컬식품 주식회사 (김담당)' : '예: 홍길동';
+      inp.setAttribute('autocomplete', CT.kind === 'corporate' ? 'organization' : 'name');
+    }
+  }
+
+  function wireConsult(root) {
+    setConsultKind(CT.kind, root);
+    var seg = root.querySelector('#ctKind');
+    if (seg) seg.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-ctype]');
+      if (b) setConsultKind(b.dataset.ctype, root);
+    });
+    var phone = root.querySelector('#ct-phone');
+    if (phone) phone.addEventListener('input', function () { this.value = fmtPhone(this.value); });
+    ['ct-name', 'ct-phone', 'ct-email', 'ct-content'].forEach(function (id) {
+      var el = root.querySelector('#' + id); if (!el) return;
+      el.addEventListener('input', function () {
+        var p = root.querySelector('#err-' + id);
+        if (p && p.classList.contains('show')) { p.textContent = ''; p.classList.remove('show'); }
+        el.classList.remove('invalid'); el.removeAttribute('aria-invalid');
+      });
+    });
+    var form = root.querySelector('#consultForm');
+    if (form) form.addEventListener('submit', function (e) { e.preventDefault(); submitConsult(); });
+  }
+
+  function openConsult() {
+    CT.busy = false; CT.pendingId = null; CT.kind = 'personal';
+    pushModal({
+      title: '상담 문의',
+      body: consultFormHTML(),
+      foot: '<button type="button" class="btn btn-ghost btn-block" data-close="1">닫기</button>',
+      onMount: wireConsult
+    });
+  }
+
+  function collectConsult() {
+    var v = function (id) { var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
+    return {
+      kind: CT.kind,
+      name: v('ct-name'), phone: digits(v('ct-phone')),
+      email: v('ct-email'), content: v('ct-content')
+    };
+  }
+
+  function submitConsult() {
+    if (CT.busy) return;
+    var rec = collectConsult();
+    var e = {};
+    if (!rec.name) e['ct-name'] = CT.kind === 'corporate' ? '법인명(담당자명)을 입력해 주세요.' : '성명을 입력해 주세요.';
+    if (rec.phone.length < 9 || rec.phone.charAt(0) !== '0') e['ct-phone'] = '연락처를 정확히 입력해 주세요. 예: 010-1234-5678';
+    if (rec.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(rec.email)) e['ct-email'] = '이메일 형식이 올바르지 않아요. 예: name@example.com';
+    if (!rec.content) e['ct-content'] = '문의 내용을 입력해 주세요.';
+    if (Object.keys(e).length) {
+      var first = applyErrors(e);
+      toast('입력하신 내용을 확인해 주세요.');
+      focusFirst(first);
+      return;
+    }
+    var id = CT.pendingId || newId('LC-C');
+    CT.pendingId = id;
+    var ts = Date.now();
+    var payload = {
+      type: 'consult', id: id, ts: ts, dateTime: dateTimeStr(ts),
+      kind: rec.kind, name: rec.name, phone: rec.phone, email: rec.email, content: rec.content
+    };
+    CT.busy = true;
+    var btn = document.getElementById('consultSubmit');
+    if (btn) { btn.disabled = true; btn.textContent = '보내는 중…'; }
+    var msg = document.getElementById('consultMsg');
+    if (msg) { msg.hidden = true; msg.textContent = ''; }
+    consultPost(payload).then(function (res) {
+      CT.busy = false;
+      if (btn) { btn.disabled = false; btn.textContent = '상담 문의 보내기'; }
+      if (res && res.ok === true) {
+        var rid = res.id || id;
+        CT.pendingId = null;
+        CT.kind = 'personal';
+        showConsultDone({
+          id: rid, dateTime: payload.dateTime, kind: rec.kind, name: rec.name,
+          phone: rec.phone, email: rec.email, content: rec.content
+        });
+        return;
+      }
+      if (msg) { msg.textContent = consultErrorText(res); msg.hidden = false; }
+      toast('문의를 보내지 못했어요.');
+    });
+  }
+
+  function consultDoneHTML(rec) {
+    var rows = '';
+    rows += '<div><dt>문의자 구분</dt><dd>' + consultKindLabel(rec.kind) + '</dd></div>';
+    rows += '<div><dt>' + (rec.kind === 'corporate' ? '법인명(담당자명)' : '성명') + '</dt><dd>' + esc(rec.name) + '</dd></div>';
+    rows += '<div><dt>연락처</dt><dd>' + esc(fmtPhone(rec.phone)) + '</dd></div>';
+    if (rec.email) rows += '<div><dt>이메일</dt><dd>' + esc(rec.email) + '</dd></div>';
+    rows += '<div><dt>접수일시</dt><dd>' + esc(rec.dateTime) + '</dd></div>';
+    return '<p class="cert-caption">' + CHECK + ' 상담 문의가 접수되었습니다</p>' +
+      '<div class="consult-done">' +
+        '<p class="consult-done-id"><span>접수번호</span><b id="consultReceiptNo">' + esc(rec.id) + '</b></p>' +
+        '<dl class="sum">' + rows + '</dl>' +
+        '<div class="consult-done-body"><span class="consult-done-label">문의 내용</span><p>' + esc(rec.content) + '</p></div>' +
+      '</div>' +
+      '<p class="hint" style="margin-top:12px">확인 후 남겨 주신 연락처로 연락드립니다. 접수 내용은 구글 시트 ‘상담문의’ 명부(소유자 전용)에 저장되었습니다.</p>';
+  }
+
+  function showConsultDone(rec) {
+    modalStack = [{
+      title: '상담 문의 접수 완료',
+      body: consultDoneHTML(rec),
+      foot: '<button type="button" class="btn btn-consult btn-block" id="consultDoneClose">확인</button>' +
+        '<button type="button" class="btn btn-ghost btn-block" id="consultDoneCopy">문의 내용 복사하기</button>',
+      onMount: function (root) {
+        root.querySelector('#consultDoneClose').addEventListener('click', function () { modalStack = []; renderModal(); });
+        root.querySelector('#consultDoneCopy').addEventListener('click', function () { doCopy(consultCopyText(rec), '문의 내용을 복사했어요.'); });
+      }
+    }];
+    renderModal();
+  }
+
+  /* =====================================================================
      관리자 모드 (PIN 잠금 · 서버 검증)
      ---------------------------------------------------------------------
      · 비밀번호(PIN)는 이 페이지의 메모리(ADMIN.pin)에만 잠시 두며
@@ -1512,6 +1747,7 @@
   var ADMIN_DEPOSIT_FALLBACK = ['확인 대기', '입금 확인', '미납'];
   var ADMIN_APPROVE_FALLBACK = ['대기', '승인', '보류', '반려'];
   var ADMIN_CMS_FALLBACK = ['접수 대기', '확인 중', '처리 완료', '보류', '반려'];
+  var ADMIN_CONSULT_FALLBACK = ['확인 대기', '상담중', '답변완료', '보류'];
 
   function adminPost(payload) {
     if (!sheetEnabled()) {
@@ -1546,7 +1782,7 @@
     if (code === 'ADMIN_PIN_NOT_SET') return '아직 Apps Script에 ADMIN_PIN이 설정되지 않았습니다. 구글 시트 → 확장 프로그램 → Apps Script → 프로젝트 설정(⚙) → 스크립트 속성에 ADMIN_PIN을 추가하고 새 버전으로 배포해 주세요.';
     if (code === 'INVALID_PIN') return '비밀번호가 일치하지 않습니다.' + (res.attemptsLeft != null ? ' (남은 시도 ' + res.attemptsLeft + '회)' : '');
     if (code === 'TOO_MANY_ATTEMPTS') return '비밀번호를 여러 번 잘못 입력해 잠시 잠겼습니다. 5분 뒤 다시 시도해 주세요.';
-    if (code === 'UNKNOWN_TYPE') return '아직 Apps Script가 관리자 모드(v2)로 배포되지 않았습니다. Code_v2.txt 로 코드를 바꾸고 배포 관리 → 새 버전으로 배포해 주세요.';
+    if (code === 'UNKNOWN_TYPE') return '아직 Apps Script가 관리자 모드로 배포되지 않았습니다(v1). Code_v3.txt 로 코드를 바꾸고 배포 관리 → 새 버전으로 배포해 주세요.';
     if (code === 'NO_ENDPOINT') return '구글 시트 주소(SHEET_ENDPOINT)가 아직 설정되지 않았습니다.';
     if (code === 'NO_FETCH') return '이 화면에서는 서버에 연결할 수 없습니다.';
     if (code === 'NETWORK') return '서버에 연결하지 못했습니다. 네트워크를 확인해 주세요. Pickle 앱 안에서는 외부 연결이 막혀 있을 수 있으니, 브라우저에서 앱 주소(lbsnews4113-boop.github.io/local-consumer-coop)로 열어 이용해 주세요.';
@@ -1577,6 +1813,7 @@
     if (dash) dash.hidden = false;
     if (m) { m.hidden = true; m.textContent = ''; }
     adminRender();
+    adminVersionNotice();
   }
   function adminOnEnter() {
     if (ADMIN.pin && ADMIN.data) { adminShowDash(); return; }
@@ -1645,7 +1882,19 @@
   function depositClass(v) { return v === '입금 확인' ? 'ok' : (v === '미납' ? 'no' : 'wait'); }
   function approveClass(v) { return v === '승인' ? 'ok' : (v === '반려' ? 'no' : (v === '보류' ? 'hold' : 'wait')); }
   function cmsClass(v) { return v === '처리 완료' ? 'ok' : (v === '반려' ? 'no' : (v === '보류' ? 'hold' : 'wait')); }
+  function consultClass(v) { return v === '답변완료' ? 'ok' : (v === '보류' ? 'hold' : 'wait'); }
   function adminApproveLabel(v) { return ADMIN_APPROVE_LABEL[v] || v || ''; }
+
+  /* v3(상담문의)로 아직 배포하지 않은 서버(v2)에 붙었을 때 대시보드에 남기는 안내 */
+  function adminVersionNotice() {
+    var dm = $('#adminDashMsg'); if (!dm) return;
+    var v = ADMIN.data && ADMIN.data.version;
+    if (v && String(v) !== '3.0.0' && String(v).localeCompare('3.0.0') < 0) {
+      dm.textContent = '상담문의 기능(v3)은 아직 Apps Script에 배포되지 않았습니다. Code_v3.txt 로 코드를 바꾸고 배포 관리 → 새 버전으로 배포해 주세요. (가입신청·CMS신청 관리는 지금 그대로 됩니다)';
+      dm.className = 'admin-msg';
+      dm.hidden = false;
+    }
+  }
 
   function adminSummaryHTML(s) {
     s = s || {};
@@ -1731,12 +1980,42 @@
     '</article>';
   }
 
+  function adminConsultCardHTML(c, idx) {
+    var isCorp = String(c.kind || '').indexOf('법인') >= 0;
+    var phoneD = digits(c.phone);
+    var rows = [];
+    rows.push(['연락처', phoneD ? '<a href="tel:' + phoneD + '">' + esc(c.phone) + '</a>' : '—']);
+    if (c.email) rows.push(['이메일', '<a href="mailto:' + esc(c.email) + '">' + esc(c.email) + '</a>']);
+    var meta = rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>'; }).join('');
+    var saveBtn = c.id
+      ? '<button type="button" class="btn btn-primary btn-sm" data-save="consult" data-idx="' + idx + '">저장</button>'
+      : '<button type="button" class="btn btn-primary btn-sm" disabled>저장</button>';
+    return '<article class="acard" data-idx="' + idx + '" data-sheet="상담문의">' +
+      '<div class="acard-top">' +
+        '<div class="acard-who">' +
+          '<div class="acard-tags"><span class="tag ' + (isCorp ? 'green' : 'terra') + '">' + esc(c.kind || '개인') + '</span></div>' +
+          '<h3 class="acard-name">' + esc(c.name || '(성명 없음)') + '</h3>' +
+          '<p class="acard-id">' + esc(c.id || '문의번호 없음') + ' · ' + esc(c.dateTime || '') + '</p>' +
+        '</div>' +
+      '</div>' +
+      '<dl class="acard-meta">' + meta + '</dl>' +
+      '<div class="acard-consult-q"><span>문의 내용</span><p>' + esc(c.content) + '</p></div>' +
+      '<div class="acard-state"><span class="st-pill ' + consultClass(c.status) + '">처리 · ' + esc(c.status) + '</span></div>' +
+      '<div class="acard-form">' +
+        '<div class="acard-field"><label for="cst-' + idx + '">처리 상태</label><select class="input" id="cst-' + idx + '" data-f="status">' + adminOptionsHTML(adminOpts('consultStatus', ADMIN_CONSULT_FALLBACK), c.status) + '</select></div>' +
+        '<div class="acard-field"><label for="note-' + idx + '">관리자비고</label><input class="input" id="note-' + idx + '" data-f="note" type="text" maxlength="300" autocomplete="off" value="' + esc(c.note) + '" placeholder="메모 (선택)"></div>' +
+        '<div class="acard-save-row"><span class="acard-msg" data-msg aria-live="polite"></span>' + saveBtn + '</div>' +
+      '</div>' +
+    '</article>';
+  }
+
   function adminRenderSummary() {
     var d = ADMIN.data || {};
-    var joins = d.joins || [], cms = d.cms || [];
+    var joins = d.joins || [], cms = d.cms || [], consults = d.consults || [];
     var sumEl = $('#adminSummary'); if (sumEl) sumEl.innerHTML = adminSummaryHTML(d.summary || {});
     var cj = $('#adminCntJoin'); if (cj) cj.textContent = String(joins.length);
     var cc = $('#adminCntCms'); if (cc) cc.textContent = String(cms.length);
+    var cq = $('#adminCntConsult'); if (cq) cq.textContent = String(consults.length);
     $$('#adminTabs button').forEach(function (b) {
       var on = b.dataset.atab === ADMIN.tab;
       b.classList.toggle('is-on', on);
@@ -1750,6 +2029,16 @@
       var cms = d.cms || [];
       el.innerHTML = cms.length ? cms.map(function (c, i) { return adminCmsCardHTML(c, i); }).join('')
         : '<div class="admin-empty">아직 접수된 CMS 신청이 없습니다.</div>';
+    } else if (ADMIN.tab === 'consult') {
+      if (!Array.isArray(d.consults)) {
+        el.innerHTML = '<div class="admin-empty">상담문의 목록은 Apps Script를 <b>Code_v3.txt</b>로 새 버전 배포한 뒤부터 불러올 수 있습니다.<br>아직 배포 전이라면 지금은 보이지 않습니다.</div>';
+        return;
+      }
+      var consults = d.consults || [];
+      var s = d.summary || {};
+      var sumLine = '<p class="admin-consult-sum" id="adminConsultSum">상담 문의 <b>' + won(s.consultCount != null ? s.consultCount : consults.length) + '건</b> · 확인 대기 <b>' + won(s.consultPending || 0) + '건</b></p>';
+      el.innerHTML = sumLine + (consults.length ? consults.map(function (c, i) { return adminConsultCardHTML(c, i); }).join('')
+        : '<div class="admin-empty">아직 접수된 상담 문의가 없습니다.</div>');
     } else {
       var joins = d.joins || [];
       el.innerHTML = joins.length ? joins.map(function (j, i) { return adminJoinCardHTML(j, i); }).join('')
@@ -1774,6 +2063,7 @@
       if (res && res.ok === true) {
         ADMIN.data = res;
         adminRender();
+        adminVersionNotice();
         toast('최신 내용으로 불러왔어요.');
         return;
       }
@@ -1790,8 +2080,10 @@
     if (!ADMIN.pin || ADMIN.busy) return;
     var card = btn.closest('.acard'); if (!card) return;
     var idx = Number(card.dataset.idx);
-    var isCms = card.dataset.sheet === 'CMS신청';
-    var list = isCms ? (ADMIN.data && ADMIN.data.cms) : (ADMIN.data && ADMIN.data.joins);
+    var sheetName = card.dataset.sheet || '가입신청';
+    var isCms = sheetName === 'CMS신청';
+    var isConsult = sheetName === '상담문의';
+    var list = isCms ? (ADMIN.data && ADMIN.data.cms) : (isConsult ? (ADMIN.data && ADMIN.data.consults) : (ADMIN.data && ADMIN.data.joins));
     var item = list ? list[idx] : null;
     if (!item || !item.id) return;
     var msgEl = card.querySelector('[data-msg]');
@@ -1800,6 +2092,8 @@
     var payload;
     if (isCms) {
       payload = { type: 'admin_update', pin: ADMIN.pin, sheet: 'CMS신청', id: item.id, status: field('status'), note: field('note') };
+    } else if (isConsult) {
+      payload = { type: 'admin_update', pin: ADMIN.pin, sheet: '상담문의', id: item.id, status: field('status'), note: field('note') };
     } else {
       payload = { type: 'admin_update', pin: ADMIN.pin, sheet: '가입신청', id: item.id, depositStatus: field('depositStatus'), approveStatus: field('approveStatus'), note: field('note') };
     }
@@ -1811,10 +2105,16 @@
       ADMIN.busy = false;
       if (!ADMIN.pin) return;
       if (res && res.ok === true) {
-        if (isCms) ADMIN.data.cms[idx] = res.row; else ADMIN.data.joins[idx] = res.row;
+        if (isCms) ADMIN.data.cms[idx] = res.row;
+        else if (isConsult) { if (!ADMIN.data.consults) ADMIN.data.consults = []; ADMIN.data.consults[idx] = res.row; }
+        else ADMIN.data.joins[idx] = res.row;
         if (res.summary) ADMIN.data.summary = res.summary;
         adminRenderSummary();
-        card.outerHTML = isCms ? adminCmsCardHTML(res.row, idx) : adminJoinCardHTML(res.row, idx);
+        if (isConsult) {
+          var sumEl = $('#adminConsultSum');
+          if (sumEl) sumEl.innerHTML = '상담 문의 <b>' + won(res.summary && res.summary.consultCount != null ? res.summary.consultCount : ADMIN.data.consults.length) + '건</b> · 확인 대기 <b>' + won((res.summary && res.summary.consultPending) || 0) + '건</b>';
+        }
+        card.outerHTML = isCms ? adminCmsCardHTML(res.row, idx) : (isConsult ? adminConsultCardHTML(res.row, idx) : adminJoinCardHTML(res.row, idx));
         var fresh = $('#adminList .acard[data-idx="' + idx + '"]');
         var freshMsg = fresh ? fresh.querySelector('[data-msg]') : null;
         if (freshMsg) {
@@ -1878,6 +2178,8 @@
     refreshSavedUI();
     $('#homeSaved').addEventListener('click', openHistory);
     $('#footerSaved').addEventListener('click', openHistory);
+    var consultBtn = $('#openConsult');
+    if (consultBtn) consultBtn.addEventListener('click', openConsult);
     go('home');
   }
 
